@@ -1,0 +1,14 @@
+package com.revise.app.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val Navy = Color(0xFF101A35)
+val NavyLight = Color(0xFF1C2948)
+val Gold = Color(0xFFD6B45C)
+val White = Color(0xFFFFFFFF)
+val Background = Color(0xFFF7F8FC)
+val SurfaceLight = Color(0xFFFFFFFF)
+val TextPrimary = Color(0xFF17213A)
+val TextSecondary = Color(0xFF778096)
+val Success = Color(0xFF2E9D70)
+val Danger = Color(0xFFE05252)
