@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.revise.app.ui.home.HomeScreen
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
+import com.revise.app.ui.settings.SettingsScreen
 
 @Composable
 fun MainScreen() {
@@ -41,23 +42,8 @@ fun MainScreen() {
                 0 -> HomeScreen()
                 1 -> ProgressScreen()
                 2 -> ProfileScreen()
-                3 -> PlaceholderScreen("Settings")
+                3 -> SettingsScreen()
             }
         }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(title: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            "$title\nComing Soon",
-            style = MaterialTheme.typography.headlineSmall
-        )
     }
 }
