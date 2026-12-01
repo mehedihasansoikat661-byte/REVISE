@@ -8,13 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.revise.app.ui.home.HomeScreen
-
-private val tabs = listOf(
-    "Home",
-    "Progress",
-    "Profile",
-    "Settings"
-)
+import com.revise.app.ui.progress.ProgressScreen
 
 @Composable
 fun MainScreen() {
@@ -23,29 +17,28 @@ fun MainScreen() {
     Scaffold(
         bottomBar = {
             NavigationBar {
+                val tabs = listOf("Home", "Progress", "Profile", "Settings")
+                val icons = listOf("⌂", "▥", "●", "⚙")
+
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        icon = {
-                            Text(
-                                listOf("⌂", "▥", "●", "⚙")[index]
-                            )
-                        },
+                        icon = { Text(icons[index]) },
                         label = { Text(title) }
                     )
                 }
             }
         }
-    ) { innerPadding ->
+    ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(padding)
         ) {
             when (selectedTab) {
                 0 -> HomeScreen()
-                1 -> PlaceholderScreen("Progress")
+                1 -> ProgressScreen()
                 2 -> PlaceholderScreen("Profile")
                 3 -> PlaceholderScreen("Settings")
             }
@@ -56,13 +49,11 @@ fun MainScreen() {
 @Composable
 private fun PlaceholderScreen(title: String) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "$title\nComing Soon",
+            "$title\nComing Soon",
             style = MaterialTheme.typography.headlineSmall
         )
     }
