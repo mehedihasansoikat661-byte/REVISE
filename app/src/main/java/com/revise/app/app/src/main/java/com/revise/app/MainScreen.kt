@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.revise.app.ui.home.HomeScreen
 import com.revise.app.ui.progress.ProgressScreen
+import com.revise.app.ui.profile.ProfileScreen
 
 @Composable
 fun MainScreen() {
@@ -39,7 +40,7 @@ fun MainScreen() {
             when (selectedTab) {
                 0 -> HomeScreen()
                 1 -> ProgressScreen()
-                2 -> PlaceholderScreen("Profile")
+                2 -> ProfileScreen()
                 3 -> PlaceholderScreen("Settings")
             }
         }
@@ -49,7 +50,9 @@ fun MainScreen() {
 @Composable
 private fun PlaceholderScreen(title: String) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
