@@ -1,9 +1,19 @@
+
 package com.revise.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+private val Navy = Color(0xFF101A35)
+private val NavyLight = Color(0xFF1C2948)
+private val Gold = Color(0xFFD6B45C)
+private val White = Color(0xFFFFFFFF)
+private val Background = Color(0xFFF7F8FC)
+private val SurfaceLight = Color(0xFFFFFFFF)
+private val TextPrimary = Color(0xFF17213A)
 
 private val ReviseLightColors = lightColorScheme(
     primary = Navy,
@@ -33,8 +43,7 @@ fun ReviseTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) ReviseDarkColors
-                      else ReviseLightColors,
+        colorScheme = if (darkTheme) ReviseDarkColors else ReviseLightColors,
         content = content
     )
 }
