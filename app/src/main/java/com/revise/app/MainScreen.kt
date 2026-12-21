@@ -19,6 +19,7 @@ import com.revise.app.ui.personal.StudyTimeTargetScreen
 import com.revise.app.ui.personal.StudyTimeTrackingScreen
 import com.revise.app.ui.intellectual.*
 import com.revise.app.ui.spiritual.*
+import com.revise.app.ui.selfcare.SelfCareScreen
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
@@ -36,6 +37,7 @@ fun MainScreen() {
     val studySubjectDao = database.studySubjectDao()
     val intellectualDao = database.intellectualDao()
     val spiritualDao = database.spiritualDao()
+    val selfCareDao = database.selfCareDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedGrowth by remember { mutableStateOf<String?>(null) }
@@ -44,6 +46,7 @@ fun MainScreen() {
     var showStudyRoutine by remember { mutableStateOf(false) }
     var selectedIntellectualFeature by remember { mutableStateOf<String?>(null) }
     var selectedSpiritualFeature by remember { mutableStateOf<String?>(null) }
+    var showSelfCare by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -62,6 +65,7 @@ fun MainScreen() {
                             showStudyRoutine = false
                             selectedIntellectualFeature = null
                             selectedSpiritualFeature = null
+                            showSelfCare = false
                         },
                         icon = { Text(icons[index]) },
                         label = { Text(title) }
@@ -77,6 +81,8 @@ fun MainScreen() {
                 .padding(padding)
         ) {
             when {
+                selectedTab == 0 && showSelfCare -> SelfCareScreen(selfCareDao) { showSelfCare = false }
+
                 selectedTab == 0 && selectedSpiritualFeature != null -> {
                     when (selectedSpiritualFeature) {
                         "Five Daily Prayers Tracker" -> FiveDailyPrayersScreen(spiritualDao) { selectedSpiritualFeature = null }
@@ -125,7 +131,8 @@ fun MainScreen() {
                         onStudyTargetClick = { showStudyTimeTarget = true },
                         onStudyRoutineClick = { showStudyRoutine = true },
                             onIntellectualFeatureClick = { selectedIntellectualFeature = it },
-                            onSpiritualFeatureClick = { selectedSpiritualFeature = it }
+                            onSpiritualFeatureClick = { selectedSpiritualFeature = it },
+                            onSelfCareClick = { showSelfCare = true }
                     )
                 }
 
@@ -163,7 +170,8 @@ private fun GrowthSectionScreen(
     onStudyTargetClick: () -> Unit,
     onStudyRoutineClick: () -> Unit,
     onIntellectualFeatureClick: (String) -> Unit,
-    onSpiritualFeatureClick: (String) -> Unit
+    onSpiritualFeatureClick: (String) -> Unit,
+    onSelfCareClick: () -> Unit
 ) {
     val activities = when (title) {
         "Personal Growth" -> listOf(
@@ -223,6 +231,7 @@ private fun GrowthSectionScreen(
                             "Study Routine" -> onStudyRoutineClick()
                             "Skill Learning Tracker", "Skill Development Routine", "Skill Development Time Tracking", "Reading Books" -> onIntellectualFeatureClick(activity)
                             "Five Daily Prayers Tracker", "Tahajjud Tracker", "Quran Reading & Listening", "Hadith Reading" -> onSpiritualFeatureClick(activity)
+                            "Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control" -> onSelfCareClick()
                         }
                     },
                 shape = RoundedCornerShape(14.dp),
