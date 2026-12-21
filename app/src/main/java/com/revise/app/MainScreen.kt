@@ -18,6 +18,7 @@ import com.revise.app.ui.home.HomeScreen
 import com.revise.app.ui.personal.StudyTimeTargetScreen
 import com.revise.app.ui.personal.StudyTimeTrackingScreen
 import com.revise.app.ui.intellectual.*
+import com.revise.app.ui.spiritual.*
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
@@ -34,6 +35,7 @@ fun MainScreen() {
     val studyTargetDao = database.studyTargetDao()
     val studySubjectDao = database.studySubjectDao()
     val intellectualDao = database.intellectualDao()
+    val spiritualDao = database.spiritualDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedGrowth by remember { mutableStateOf<String?>(null) }
@@ -41,6 +43,7 @@ fun MainScreen() {
     var showStudyTimeTarget by remember { mutableStateOf(false) }
     var showStudyRoutine by remember { mutableStateOf(false) }
     var selectedIntellectualFeature by remember { mutableStateOf<String?>(null) }
+    var selectedSpiritualFeature by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         bottomBar = {
@@ -58,6 +61,7 @@ fun MainScreen() {
                             showStudyTimeTarget = false
                             showStudyRoutine = false
                             selectedIntellectualFeature = null
+                            selectedSpiritualFeature = null
                         },
                         icon = { Text(icons[index]) },
                         label = { Text(title) }
@@ -73,6 +77,15 @@ fun MainScreen() {
                 .padding(padding)
         ) {
             when {
+                selectedTab == 0 && selectedSpiritualFeature != null -> {
+                    when (selectedSpiritualFeature) {
+                        "Five Daily Prayers Tracker" -> FiveDailyPrayersScreen(spiritualDao) { selectedSpiritualFeature = null }
+                        "Tahajjud Tracker" -> TahajjudTrackerScreen(spiritualDao) { selectedSpiritualFeature = null }
+                        "Quran Reading & Listening" -> QuranReadingListeningScreen(spiritualDao) { selectedSpiritualFeature = null }
+                        "Hadith Reading" -> HadithReadingScreen(spiritualDao) { selectedSpiritualFeature = null }
+                    }
+                }
+
                 selectedTab == 0 && selectedIntellectualFeature != null -> {
                     when (selectedIntellectualFeature) {
                         "Skill Learning Tracker" -> SkillLearningTrackerScreen(intellectualDao) { selectedIntellectualFeature = null }
@@ -111,7 +124,8 @@ fun MainScreen() {
                         onStudyTimeClick = { showStudyTimeTracking = true },
                         onStudyTargetClick = { showStudyTimeTarget = true },
                         onStudyRoutineClick = { showStudyRoutine = true },
-                            onIntellectualFeatureClick = { selectedIntellectualFeature = it }
+                            onIntellectualFeatureClick = { selectedIntellectualFeature = it },
+                            onSpiritualFeatureClick = { selectedSpiritualFeature = it }
                     )
                 }
 
@@ -148,7 +162,8 @@ private fun GrowthSectionScreen(
     onStudyTimeClick: () -> Unit,
     onStudyTargetClick: () -> Unit,
     onStudyRoutineClick: () -> Unit,
-    onIntellectualFeatureClick: (String) -> Unit
+    onIntellectualFeatureClick: (String) -> Unit,
+    onSpiritualFeatureClick: (String) -> Unit
 ) {
     val activities = when (title) {
         "Personal Growth" -> listOf(
@@ -207,6 +222,7 @@ private fun GrowthSectionScreen(
                             "Study Time Target" -> onStudyTargetClick()
                             "Study Routine" -> onStudyRoutineClick()
                             "Skill Learning Tracker", "Skill Development Routine", "Skill Development Time Tracking", "Reading Books" -> onIntellectualFeatureClick(activity)
+                            "Five Daily Prayers Tracker", "Tahajjud Tracker", "Quran Reading & Listening", "Hadith Reading" -> onSpiritualFeatureClick(activity)
                         }
                     },
                 shape = RoundedCornerShape(14.dp),
