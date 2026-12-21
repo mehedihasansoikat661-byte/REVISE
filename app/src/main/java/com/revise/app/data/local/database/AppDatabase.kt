@@ -9,19 +9,25 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.revise.app.data.local.dao.StudySubjectDao
 import com.revise.app.data.local.dao.StudyTargetDao
 import com.revise.app.data.local.dao.StudyTimeDao
+import com.revise.app.data.local.dao.IntellectualDao
 import com.revise.app.data.local.entity.StudySubjectEntity
 import com.revise.app.data.local.entity.StudyTargetEntity
 import com.revise.app.data.local.entity.StudyTimeEntity
+import com.revise.app.data.local.entity.SkillEntity
+import com.revise.app.data.local.entity.SkillRoutineEntity
+import com.revise.app.data.local.entity.SkillTimeEntity
+import com.revise.app.data.local.entity.BookEntity
 
 @Database(
-    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class],
-    version = 3,
+    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun studyTimeDao(): StudyTimeDao
     abstract fun studyTargetDao(): StudyTargetDao
     abstract fun studySubjectDao(): StudySubjectDao
+    abstract fun intellectualDao(): IntellectualDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -40,6 +46,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS skills (name TEXT NOT NULL, note TEXT NOT NULL, PRIMARY KEY(name))")
+                database.execSQL("CREATE TABLE IF NOT EXISTS skill_routines (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title TEXT NOT NULL, completed INTEGER NOT NULL)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS skill_time_records (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, date TEXT NOT NULL, skill TEXT NOT NULL, hours INTEGER NOT NULL, minutes INTEGER NOT NULL)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS books (title TEXT NOT NULL, author TEXT NOT NULL, category TEXT NOT NULL, currentPage INTEGER NOT NULL, totalPages INTEGER NOT NULL, completed INTEGER NOT NULL, PRIMARY KEY(title))")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -50,7 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "revise_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
