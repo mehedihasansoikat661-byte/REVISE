@@ -1,4 +1,3 @@
-
 package com.revise.app
 
 import androidx.compose.foundation.background
@@ -9,10 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.revise.app.data.local.database.AppDatabase
 import com.revise.app.ui.home.HomeScreen
+import com.revise.app.ui.personal.StudyTimeTrackingScreen
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
@@ -23,8 +25,14 @@ private val Background = Color(0xFFF7F8FC)
 
 @Composable
 fun MainScreen() {
+    val context = LocalContext.current
+    val studyTimeDao = remember(context) {
+        AppDatabase.getDatabase(context).studyTimeDao()
+    }
+
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedGrowth by remember { mutableStateOf<String?>(null) }
+    var showStudyTimeTracking by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -38,6 +46,7 @@ fun MainScreen() {
                         onClick = {
                             selectedTab = index
                             selectedGrowth = null
+                            showStudyTimeTracking = false
                         },
                         icon = { Text(icons[index]) },
                         label = { Text(title) }
@@ -46,41 +55,48 @@ fun MainScreen() {
             }
         }
     ) { padding ->
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Background)
                 .padding(padding)
         ) {
-            if (selectedTab == 0 && selectedGrowth != null) {
-
-                GrowthSectionScreen(
-                    title = selectedGrowth!!,
-                    onBack = { selectedGrowth = null }
-                )
-
-            } else {
-
-                when (selectedTab) {
-                    0 -> HomeScreen(
-                        onPersonalGrowthClick = {
-                            selectedGrowth = "Personal Growth"
-                        },
-                        onIntellectualGrowthClick = {
-                            selectedGrowth = "Intellectual Growth"
-                        },
-                        onSpiritualGrowthClick = {
-                            selectedGrowth = "Spiritual Growth"
-                        },
-                        onSelfCareClick = {
-                            selectedGrowth = "Self-Care"
-                        }
+            when {
+                selectedTab == 0 && showStudyTimeTracking -> {
+                    StudyTimeTrackingScreen(
+                        dao = studyTimeDao,
+                        onBack = { showStudyTimeTracking = false }
                     )
+                }
 
-                    1 -> ProgressScreen()
-                    2 -> ProfileScreen()
-                    3 -> SettingsScreen()
+                selectedTab == 0 && selectedGrowth != null -> {
+                    GrowthSectionScreen(
+                        title = selectedGrowth!!,
+                        onBack = { selectedGrowth = null },
+                        onStudyTimeClick = { showStudyTimeTracking = true }
+                    )
+                }
+
+                else -> {
+                    when (selectedTab) {
+                        0 -> HomeScreen(
+                            onPersonalGrowthClick = {
+                                selectedGrowth = "Personal Growth"
+                            },
+                            onIntellectualGrowthClick = {
+                                selectedGrowth = "Intellectual Growth"
+                            },
+                            onSpiritualGrowthClick = {
+                                selectedGrowth = "Spiritual Growth"
+                            },
+                            onSelfCareClick = {
+                                selectedGrowth = "Self-Care"
+                            }
+                        )
+                        1 -> ProgressScreen()
+                        2 -> ProfileScreen()
+                        3 -> SettingsScreen()
+                    }
                 }
             }
         }
@@ -90,7 +106,8 @@ fun MainScreen() {
 @Composable
 private fun GrowthSectionScreen(
     title: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onStudyTimeClick: () -> Unit
 ) {
     val activities = when (title) {
         "Personal Growth" -> listOf(
@@ -98,21 +115,18 @@ private fun GrowthSectionScreen(
             "Study Time Tracking",
             "Study Time Target"
         )
-
         "Intellectual Growth" -> listOf(
             "Skill Learning Tracker",
             "Skill Development Routine",
             "Skill Development Time Tracking",
             "Reading Books"
         )
-
         "Spiritual Growth" -> listOf(
             "Five Daily Prayers Tracker",
             "Tahajjud Tracker",
             "Quran Reading & Listening",
             "Hadith Reading"
         )
-
         else -> listOf(
             "Sleep",
             "Water Intake",
@@ -129,21 +143,16 @@ private fun GrowthSectionScreen(
             .padding(20.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text(
-                "← Back to Home",
-                color = Navy
-            )
+            Text("← Back to Home", color = Navy)
         }
 
         Spacer(Modifier.height(12.dp))
-
         Text(
             title,
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold,
             color = Navy
         )
-
         Spacer(Modifier.height(20.dp))
 
         activities.forEach { activity ->
@@ -152,12 +161,12 @@ private fun GrowthSectionScreen(
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
                     .clickable {
-                        // Individual tracker functionality will be added next.
+                        if (activity == "Study Time Tracking") {
+                            onStudyTimeClick()
+                        }
                     },
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White
-                )
+                colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Text(
                     activity,
