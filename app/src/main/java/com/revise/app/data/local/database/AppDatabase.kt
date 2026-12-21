@@ -11,6 +11,7 @@ import com.revise.app.data.local.dao.StudyTargetDao
 import com.revise.app.data.local.dao.StudyTimeDao
 import com.revise.app.data.local.dao.IntellectualDao
 import com.revise.app.data.local.dao.SpiritualDao
+import com.revise.app.data.local.dao.SelfCareDao
 import com.revise.app.data.local.entity.StudySubjectEntity
 import com.revise.app.data.local.entity.StudyTargetEntity
 import com.revise.app.data.local.entity.StudyTimeEntity
@@ -19,10 +20,11 @@ import com.revise.app.data.local.entity.SkillRoutineEntity
 import com.revise.app.data.local.entity.SkillTimeEntity
 import com.revise.app.data.local.entity.BookEntity
 import com.revise.app.data.local.entity.SpiritualRecordEntity
+import com.revise.app.data.local.entity.SelfCareRecordEntity
 
 @Database(
-    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class, SpiritualRecordEntity::class],
-    version = 5,
+    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class, SpiritualRecordEntity::class, SelfCareRecordEntity::class],
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -31,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun studySubjectDao(): StudySubjectDao
     abstract fun intellectualDao(): IntellectualDao
     abstract fun spiritualDao(): SpiritualDao
+    abstract fun selfCareDao(): SelfCareDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -64,6 +67,12 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS self_care_records (date TEXT NOT NULL, activity TEXT NOT NULL, completed INTEGER NOT NULL, PRIMARY KEY(date, activity))")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -74,7 +83,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "revise_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }
