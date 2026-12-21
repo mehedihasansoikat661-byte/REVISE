@@ -149,7 +149,8 @@ fun MainScreen() {
                                 selectedGrowth = "Spiritual Growth"
                             },
                             onSelfCareClick = {
-                                selectedGrowth = "Self-Care"
+                                selectedGrowth = null
+                                showSelfCare = true
                             }
                         )
                         1 -> ProgressScreen()
