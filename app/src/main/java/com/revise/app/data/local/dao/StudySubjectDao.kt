@@ -1,0 +1,25 @@
+package com.revise.app.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.revise.app.data.local.entity.StudySubjectEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface StudySubjectDao {
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addSubject(subject: StudySubjectEntity)
+
+    @Query("UPDATE study_subjects SET completed = :completed WHERE subject = :subject")
+    suspend fun updateCompletion(subject: String, completed: Boolean)
+
+    suspend fun updateSubject(subject: StudySubjectEntity) {
+        updateCompletion(subject.subject, subject.completed)
+    }
+
+    @Query("SELECT * FROM study_subjects ORDER BY subject COLLATE NOCASE ASC")
+    fun getAllSubjects(): Flow<List<StudySubjectEntity>>
+}
