@@ -2,6 +2,7 @@
 package com.revise.app.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,15 +22,17 @@ private val Gold = Color(0xFFD6B45C)
 private val LightBackground = Color(0xFFF7F8FC)
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    onPersonalGrowthClick: () -> Unit,
+    onIntellectualGrowthClick: () -> Unit,
+    onSpiritualGrowthClick: () -> Unit,
+    onSelfCareClick: () -> Unit
+) {
     val today = LocalDate.now()
     val yearStart = today.withDayOfYear(1)
     val nextYearStart = yearStart.plusYears(1)
 
-    val totalDays = ChronoUnit.DAYS.between(
-        yearStart, nextYearStart
-    ).toInt()
-
+    val totalDays = ChronoUnit.DAYS.between(yearStart, nextYearStart).toInt()
     val elapsedDays = today.dayOfYear
     val remainingDays = totalDays - elapsedDays
     val progress = elapsedDays.toFloat() / totalDays
@@ -56,48 +59,39 @@ fun HomeScreen() {
 
         Spacer(Modifier.height(24.dp))
 
-        DashboardCard(
-            "Daily Motivation",
-            "Small steps every day create big changes."
-        )
+        DashboardCard("Daily Motivation", "Small steps every day create big changes.")
 
         YearProgressCard(
-            year = today.year,
-            elapsed = elapsedDays,
-            remaining = remainingDays,
-            total = totalDays,
-            progress = progress
+            today.year, elapsedDays, remainingDays, totalDays, progress
         )
 
-        DashboardCard(
-            "Today's Activity",
-            "Your daily growth activities will appear here."
-        )
+        DashboardCard("Today's Activity", "Your daily growth activities will appear here.")
 
         DashboardCard(
             "Personal Growth",
-            "Study Routine • Study Time • Subject Targets"
+            "Study Routine • Study Time • Study Time Target",
+            onPersonalGrowthClick
         )
 
         DashboardCard(
             "Intellectual Growth",
-            "Skill Learning • Skill Development"
+            "Skill Learning • Skill Development • Reading Books",
+            onIntellectualGrowthClick
         )
 
         DashboardCard(
             "Spiritual Growth",
-            "Daily Prayers • Quran • Hadith"
+            "Daily Prayers • Quran • Hadith",
+            onSpiritualGrowthClick
         )
 
         DashboardCard(
             "Self-Care",
-            "Sleep • Water • Exercise • Self-Control"
+            "Sleep • Water • Exercise • Self-Control",
+            onSelfCareClick
         )
 
-        DashboardCard(
-            "Overall Progress",
-            "Track your personal growth journey."
-        )
+        DashboardCard("Overall Progress", "Track your personal growth journey.")
     }
 }
 
@@ -114,69 +108,36 @@ private fun YearProgressCard(
             .fillMaxWidth()
             .padding(bottom = 14.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Navy
-        )
+        colors = CardDefaults.cardColors(containerColor = Navy)
     ) {
         Column(Modifier.padding(18.dp)) {
-            Text(
-                "YEAR PROGRESS",
-                color = Gold,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-
+            Text("YEAR PROGRESS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-
-            Text(
-                year.toString(),
-                color = Color.White,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                "Day $elapsed / $total",
-                color = Color.White,
-                fontSize = 16.sp
-            )
-
+            Text(year.toString(), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Day $elapsed / $total", color = Color.White, fontSize = 16.sp)
             Spacer(Modifier.height(14.dp))
-
             LinearProgressIndicator(
                 progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
+                modifier = Modifier.fillMaxWidth().height(8.dp),
                 color = Gold,
                 trackColor = Color(0xFF39435B)
             )
-
             Spacer(Modifier.height(14.dp))
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("$elapsed", color = Gold,
-                        fontWeight = FontWeight.Bold)
-                    Text("Days elapsed", color = Color.White,
-                        fontSize = 11.sp)
+                    Text("$elapsed", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("Days elapsed", color = Color.White, fontSize = 11.sp)
                 }
-
                 Column {
-                    Text("$remaining", color = Gold,
-                        fontWeight = FontWeight.Bold)
-                    Text("Days remaining", color = Color.White,
-                        fontSize = 11.sp)
+                    Text("$remaining", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("Days remaining", color = Color.White, fontSize = 11.sp)
                 }
-
                 Column {
-                    Text("${(progress * 100).toInt()}%",
-                        color = Gold, fontWeight = FontWeight.Bold)
-                    Text("Completed", color = Color.White,
-                        fontSize = 11.sp)
+                    Text("${(progress * 100).toInt()}%", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("Completed", color = Color.White, fontSize = 11.sp)
                 }
             }
         }
@@ -186,32 +147,24 @@ private fun YearProgressCard(
 @Composable
 private fun DashboardCard(
     title: String,
-    description: String
+    description: String,
+    onClick: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 14.dp),
+            .padding(bottom = 14.dp)
+            .then(
+                if (onClick != null) Modifier.clickable { onClick() }
+                else Modifier
+            ),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        )
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Column(Modifier.padding(18.dp)) {
-            Text(
-                title,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                color = Navy
-            )
-
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Navy)
             Spacer(Modifier.height(8.dp))
-
-            Text(
-                description,
-                fontSize = 13.sp,
-                color = Color(0xFF778096)
-            )
+            Text(description, fontSize = 13.sp, color = Color(0xFF778096))
         }
     }
 }
