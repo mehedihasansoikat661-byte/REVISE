@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revise.app.data.local.database.AppDatabase
+import com.revise.app.ui.personal.StudyRoutineScreen
 import com.revise.app.ui.home.HomeScreen
 import com.revise.app.ui.personal.StudyTimeTargetScreen
 import com.revise.app.ui.personal.StudyTimeTrackingScreen
@@ -30,11 +31,13 @@ fun MainScreen() {
     val database = remember(context) { AppDatabase.getDatabase(context) }
     val studyTimeDao = database.studyTimeDao()
     val studyTargetDao = database.studyTargetDao()
+    val studySubjectDao = database.studySubjectDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedGrowth by remember { mutableStateOf<String?>(null) }
     var showStudyTimeTracking by remember { mutableStateOf(false) }
     var showStudyTimeTarget by remember { mutableStateOf(false) }
+    var showStudyRoutine by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -50,6 +53,7 @@ fun MainScreen() {
                             selectedGrowth = null
                             showStudyTimeTracking = false
                             showStudyTimeTarget = false
+                            showStudyRoutine = false
                         },
                         icon = { Text(icons[index]) },
                         label = { Text(title) }
@@ -65,6 +69,13 @@ fun MainScreen() {
                 .padding(padding)
         ) {
             when {
+                selectedTab == 0 && showStudyRoutine -> {
+                    StudyRoutineScreen(
+                        dao = studySubjectDao,
+                        onBack = { showStudyRoutine = false }
+                    )
+                }
+
                 selectedTab == 0 && showStudyTimeTracking -> {
                     StudyTimeTrackingScreen(
                         dao = studyTimeDao,
@@ -85,7 +96,8 @@ fun MainScreen() {
                         title = selectedGrowth!!,
                         onBack = { selectedGrowth = null },
                         onStudyTimeClick = { showStudyTimeTracking = true },
-                        onStudyTargetClick = { showStudyTimeTarget = true }
+                        onStudyTargetClick = { showStudyTimeTarget = true },
+                        onStudyRoutineClick = { showStudyRoutine = true }
                     )
                 }
 
@@ -120,7 +132,8 @@ private fun GrowthSectionScreen(
     title: String,
     onBack: () -> Unit,
     onStudyTimeClick: () -> Unit,
-    onStudyTargetClick: () -> Unit
+    onStudyTargetClick: () -> Unit,
+    onStudyRoutineClick: () -> Unit
 ) {
     val activities = when (title) {
         "Personal Growth" -> listOf(
@@ -177,6 +190,7 @@ private fun GrowthSectionScreen(
                         when (activity) {
                             "Study Time Tracking" -> onStudyTimeClick()
                             "Study Time Target" -> onStudyTargetClick()
+                            "Study Routine" -> onStudyRoutineClick()
                         }
                     },
                 shape = RoundedCornerShape(14.dp),
