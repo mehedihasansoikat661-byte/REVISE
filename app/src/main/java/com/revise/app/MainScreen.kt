@@ -17,6 +17,7 @@ import com.revise.app.ui.personal.StudyRoutineScreen
 import com.revise.app.ui.home.HomeScreen
 import com.revise.app.ui.personal.StudyTimeTargetScreen
 import com.revise.app.ui.personal.StudyTimeTrackingScreen
+import com.revise.app.ui.intellectual.*
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
@@ -32,12 +33,14 @@ fun MainScreen() {
     val studyTimeDao = database.studyTimeDao()
     val studyTargetDao = database.studyTargetDao()
     val studySubjectDao = database.studySubjectDao()
+    val intellectualDao = database.intellectualDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedGrowth by remember { mutableStateOf<String?>(null) }
     var showStudyTimeTracking by remember { mutableStateOf(false) }
     var showStudyTimeTarget by remember { mutableStateOf(false) }
     var showStudyRoutine by remember { mutableStateOf(false) }
+    var selectedIntellectualFeature by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         bottomBar = {
@@ -54,6 +57,7 @@ fun MainScreen() {
                             showStudyTimeTracking = false
                             showStudyTimeTarget = false
                             showStudyRoutine = false
+                            selectedIntellectualFeature = null
                         },
                         icon = { Text(icons[index]) },
                         label = { Text(title) }
@@ -69,6 +73,15 @@ fun MainScreen() {
                 .padding(padding)
         ) {
             when {
+                selectedTab == 0 && selectedIntellectualFeature != null -> {
+                    when (selectedIntellectualFeature) {
+                        "Skill Learning Tracker" -> SkillLearningTrackerScreen(intellectualDao) { selectedIntellectualFeature = null }
+                        "Skill Development Routine" -> SkillDevelopmentRoutineScreen(intellectualDao) { selectedIntellectualFeature = null }
+                        "Skill Development Time Tracking" -> SkillDevelopmentTimeScreen(intellectualDao) { selectedIntellectualFeature = null }
+                        "Reading Books" -> BookReadingScreen(intellectualDao) { selectedIntellectualFeature = null }
+                    }
+                }
+
                 selectedTab == 0 && showStudyRoutine -> {
                     StudyRoutineScreen(
                         dao = studySubjectDao,
@@ -97,7 +110,8 @@ fun MainScreen() {
                         onBack = { selectedGrowth = null },
                         onStudyTimeClick = { showStudyTimeTracking = true },
                         onStudyTargetClick = { showStudyTimeTarget = true },
-                        onStudyRoutineClick = { showStudyRoutine = true }
+                        onStudyRoutineClick = { showStudyRoutine = true },
+                            onIntellectualFeatureClick = { selectedIntellectualFeature = it }
                     )
                 }
 
@@ -133,7 +147,8 @@ private fun GrowthSectionScreen(
     onBack: () -> Unit,
     onStudyTimeClick: () -> Unit,
     onStudyTargetClick: () -> Unit,
-    onStudyRoutineClick: () -> Unit
+    onStudyRoutineClick: () -> Unit,
+    onIntellectualFeatureClick: (String) -> Unit
 ) {
     val activities = when (title) {
         "Personal Growth" -> listOf(
@@ -191,6 +206,7 @@ private fun GrowthSectionScreen(
                             "Study Time Tracking" -> onStudyTimeClick()
                             "Study Time Target" -> onStudyTargetClick()
                             "Study Routine" -> onStudyRoutineClick()
+                            "Skill Learning Tracker", "Skill Development Routine", "Skill Development Time Tracking", "Reading Books" -> onIntellectualFeatureClick(activity)
                         }
                     },
                 shape = RoundedCornerShape(14.dp),
