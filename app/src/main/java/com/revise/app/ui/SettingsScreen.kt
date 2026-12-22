@@ -59,7 +59,7 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
         } else {
             enabled = false
             prefs.edit().putBoolean("daily_reminder_enabled", false).apply()
-            snackbar.showSnackbar("Notification permission is required for daily reminders.")
+            scope.launch { snackbar.showSnackbar("Notification permission is required for daily reminders.") }
         }
     }
     fun activate() {
