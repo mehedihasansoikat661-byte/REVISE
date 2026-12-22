@@ -30,7 +30,7 @@ private val Gold = Color(0xFFD6B45C)
 private val Background = Color(0xFFF7F8FC)
 
 @Composable
-fun MainScreen() {
+fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
     val database = remember(context) { AppDatabase.getDatabase(context) }
@@ -93,7 +93,7 @@ fun MainScreen() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
         ) {
             when {
@@ -177,7 +177,7 @@ fun MainScreen() {
                             selfCareDao = selfCareDao
                         )
                         2 -> ProfileScreen()
-                        3 -> SettingsScreen()
+                        3 -> SettingsScreen(isDarkMode = isDarkMode, onDarkModeChange = onDarkModeChange)
                     }
                 }
             }
