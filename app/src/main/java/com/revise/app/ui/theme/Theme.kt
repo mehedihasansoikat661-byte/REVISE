@@ -39,7 +39,7 @@ private val ReviseDarkColors = darkColorScheme(
 
 @Composable
 fun ReviseTheme(
-    darkTheme: Boolean = false,
+    darkTheme: Boolean,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
