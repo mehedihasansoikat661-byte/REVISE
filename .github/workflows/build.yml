@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.config/.android/debug.keystore
-          key: revise-gradle-debug-keystore-v1-${{ runner.os }}
+          key: revise-gradle-debug-keystore-v2-${{ runner.os }}
 
       - name: Create Gradle debug signing key if missing
         run: |
@@ -48,6 +48,13 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+
+      - name: Save persistent Gradle debug signing key
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.config/.android/debug.keystore
+          key: revise-gradle-debug-keystore-v2-${{ runner.os }}
 
       - name: Print the exact Gradle debug SHA fingerprints
         run: |
