@@ -23,7 +23,7 @@ import com.revise.app.ui.selfcare.SelfCareScreen
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
-import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuth\nimport com.revise.app.data.sync.CloudSyncManager\nimport kotlinx.coroutines.flow.merge\nimport kotlinx.coroutines.flow.map\nimport kotlinx.coroutines.flow.debounce\nimport kotlinx.coroutines.flow.collect\nimport kotlinx.coroutines.flow.catch
 
 private val Navy = Color(0xFF101A35)
 private val Gold = Color(0xFFD6B45C)
@@ -41,7 +41,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     val spiritualDao = database.spiritualDao()
     val selfCareDao = database.selfCareDao()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(signedInUser?.uid) {\n        val uid = signedInUser?.uid ?: return@LaunchedEffect\n        try {\n            CloudSyncManager.syncOnStart(database)\n            merge(\n                studyTimeDao.getAllStudyRecords().map { Unit },\n                studyTargetDao.getAllTargets().map { Unit },\n                studySubjectDao.getAllSubjects().map { Unit },\n                intellectualDao.getSkills().map { Unit },\n                intellectualDao.getRoutines().map { Unit },\n                intellectualDao.getSkillTimeRecords().map { Unit },\n                intellectualDao.getBooks().map { Unit },\n                spiritualDao.getAllRecords().map { Unit },\n                selfCareDao.getAllRecords().map { Unit }\n            ).debounce(1800).catch { }.collect {\n                if (FirebaseAuth.getInstance().currentUser?.uid == uid) {\n                    CloudSyncManager.uploadLatest(database)\n                }\n            }\n        } catch (_: Exception) {\n            // Keep local-first use available when offline or when cloud setup is pending.\n        }\n    }\n    var selectedTab by remember { mutableIntStateOf(0) }
     var signedInUser by remember { mutableStateOf(auth.currentUser) }
 
     DisposableEffect(auth) {
