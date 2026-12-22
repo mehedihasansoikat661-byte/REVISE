@@ -12,6 +12,20 @@
           "package_name": "com.revise.app"
         }
       },
+      "oauth_client": [
+        {
+          "client_id": "980680438555-7kfbtqjupf4m15b8jjjpnennlihec5bl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.revise.app",
+            "certificate_hash": "152bee132b32d6af14a6c03a8dee6afc2b18a012"
+          }
+        },
+        {
+          "client_id": "980680438555-l2nons9jrana60ju68arrak4agbhr4ri.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCmdtB0dvxLwB-3P0Wv4YbjWfTADOXeQbc"
@@ -19,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "980680438555-l2nons9jrana60ju68arrak4agbhr4ri.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
