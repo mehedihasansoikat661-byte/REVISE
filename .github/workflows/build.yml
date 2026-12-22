@@ -1,4 +1,3 @@
- 
 name: REVISE Android Build
 
 "on":
@@ -29,7 +28,35 @@ jobs:
       - name: Generate Gradle Wrapper
         run: gradle wrapper --gradle-version 8.9
 
-      - name: Print Android Signing Fingerprints
+      - name: Restore persistent Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: revise-android-debug-keystore-v1-${{ runner.os }}
+
+      - name: Create Android debug signing key if missing
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.android/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Print Android Debug SHA-1 Fingerprint
+        run: |
+          keytool -list -v \
+            -keystore ~/.android/debug.keystore \
+            -alias androiddebugkey \
+            -storepass android | grep -E "SHA1:|SHA256:"
+
+      - name: Print Android Signing Report
         run: gradle :app:signingReport
 
       - name: Build Debug APK
