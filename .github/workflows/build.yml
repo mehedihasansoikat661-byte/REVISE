@@ -9,6 +9,8 @@ name: REVISE Android Build
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_USER_HOME: ${{ runner.temp }}/android-user-home
 
     steps:
       - name: Checkout Repository
@@ -31,8 +33,8 @@ jobs:
       - name: Restore persistent Android debug signing key
         uses: actions/cache@v4
         with:
-          path: ${{ env.ANDROID_USER_HOME }}/debug.keystore
-          key: revise-android-debug-keystore-v2-${{ runner.os }}
+          path: ${{ runner.temp }}/android-user-home/debug.keystore
+          key: revise-android-debug-keystore-v3-${{ runner.os }}
 
       - name: Create Android debug signing key if missing
         run: |
