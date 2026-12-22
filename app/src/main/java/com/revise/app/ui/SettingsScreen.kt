@@ -3,6 +3,7 @@ package com.revise.app.ui.settings
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,15 +20,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.room.withTransaction
+import com.revise.app.data.backup.BackupManager
+import com.revise.app.data.local.database.AppDatabase
 import com.revise.app.notifications.DailyReminderReceiver
+import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
+fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, database: AppDatabase) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
     val prefs = remember { context.getSharedPreferences("revise_settings", 0) }
     var enabled by remember { mutableStateOf(prefs.getBoolean("daily_reminder_enabled", false)) }
     var hour by remember { mutableIntStateOf(prefs.getInt("daily_reminder_hour", 20)) }
     var minute by remember { mutableIntStateOf(prefs.getInt("daily_reminder_minute", 0)) }
+    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            try { BackupManager.export(context, database, uri); snackbar.showSnackbar("Backup created successfully.") }
+            catch (e: Exception) { snackbar.showSnackbar("Backup failed: ${e.message ?: "Unknown error"}") }
+            finally { busy = false }
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingRestore = uri }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { enabled = true; prefs.edit().putBoolean("daily_reminder_enabled", true).apply(); DailyReminderReceiver.schedule(context, hour, minute) }
     }
@@ -36,64 +54,90 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         else { enabled = true; prefs.edit().putBoolean("daily_reminder_enabled", true).apply(); DailyReminderReceiver.schedule(context, hour, minute) }
     }
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().background(colors.background).verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text("Settings", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = colors.onBackground)
-        Spacer(Modifier.height(22.dp))
-        SettingsOption("Account & Security", "Manage your account security")
-        SettingsOption("Backup & Restore", "Protect your personal data")
-        SettingsOption("Cloud Sync", "Cloud backup and synchronization")
-        Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surface)) {
-            Column(Modifier.padding(17.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Daily Reminder", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.onSurface)
-                        Spacer(Modifier.height(5.dp))
-                        Text("Get one daily reminder to review your goals.", fontSize = 12.sp, color = colors.onSurfaceVariant)
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { inset ->
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(inset).padding(20.dp)) {
+            Text("Settings", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(22.dp))
+            SettingsOption("Account & Security", "Manage your Google account")
+            Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(17.dp)) {
+                    Text("Backup & Restore", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Export or restore all your REVISE records in one file.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(enabled = !busy, onClick = { backupLauncher.launch("REVISE_Backup.json") }) { Text("Create Backup") }
+                        Button(enabled = !busy, onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json", "*/*")) }) { Text("Restore Backup") }
                     }
-                    Switch(checked = enabled, onCheckedChange = { on ->
-                        if (on) activate() else { enabled = false; prefs.edit().putBoolean("daily_reminder_enabled", false).apply(); DailyReminderReceiver.cancel(context) }
-                    })
-                }
-                if (enabled) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = {
-                        TimePickerDialog(context, { _, h, m ->
-                            hour = h; minute = m
-                            prefs.edit().putInt("daily_reminder_hour", h).putInt("daily_reminder_minute", m).apply()
-                            DailyReminderReceiver.schedule(context, h, m)
-                        }, hour, minute, false).show()
-                    }) { Text("Reminder time: %02d:%02d".format(hour, minute)) }
+                    if (busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
             }
-        }
-        SettingsOption("Daily Motivation", "Manage motivational messages")
-        Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surface)) {
-            Row(Modifier.fillMaxWidth().padding(17.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Appearance", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.onSurface)
-                    Spacer(Modifier.height(5.dp))
-                    Text(if (isDarkMode) "Dark mode is on" else "Light mode is on", fontSize = 12.sp, color = colors.onSurfaceVariant)
+            SettingsOption("Cloud Sync", "Not enabled. Your backup file stays under your control.")
+            Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(17.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Daily Reminder", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(5.dp))
+                            Text("Get one daily reminder to review your goals.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = enabled, onCheckedChange = { on ->
+                            if (on) activate() else { enabled = false; prefs.edit().putBoolean("daily_reminder_enabled", false).apply(); DailyReminderReceiver.cancel(context) }
+                        })
+                    }
+                    if (enabled) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = {
+                            TimePickerDialog(context, { _, h, m ->
+                                hour = h; minute = m
+                                prefs.edit().putInt("daily_reminder_hour", h).putInt("daily_reminder_minute", m).apply()
+                                DailyReminderReceiver.schedule(context, h, m)
+                            }, hour, minute, false).show()
+                        }) { Text("Reminder time: %02d:%02d".format(hour, minute)) }
+                    }
                 }
-                Switch(checked = isDarkMode, onCheckedChange = onDarkModeChange)
             }
+            SettingsOption("Daily Motivation", "One motivational item on app open")
+            Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
+                Row(Modifier.fillMaxWidth().padding(17.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Appearance", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(5.dp))
+                        Text(if (isDarkMode) "Dark mode is on" else "Light mode is on", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = isDarkMode, onCheckedChange = onDarkModeChange)
+                }
+            }
+            SettingsOption("Language", "English")
+            SettingsOption("Privacy Policy", "Privacy information")
+            SettingsOption("About App", "REVISE — Revise Yourself. Redefine Your Future.\nDeveloped by MD. Mehedi Hasan Ibna Mahbub")
         }
-        SettingsOption("Language", "English")
-        SettingsOption("Privacy Policy", "Read our privacy policy")
-        SettingsOption("About App", "REVISE app information")
+    }
+    if (pendingRestore != null) {
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("Replace current data?") },
+            text = { Text("Restoring this backup replaces all current REVISE records. Create a backup of current data first if you need it.") },
+            confirmButton = { TextButton(onClick = {
+                val uri = pendingRestore
+                pendingRestore = null
+                if (uri != null) scope.launch {
+                    busy = true
+                    try { BackupManager.restore(context, database, uri); snackbar.showSnackbar("All records restored successfully.") }
+                    catch (e: Exception) { snackbar.showSnackbar("Restore failed: ${e.message ?: "Invalid backup"}") }
+                    finally { busy = false }
+                }
+            }) { Text("Restore") } },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } }
+        )
     }
 }
 @Composable
 private fun SettingsOption(title: String, description: String) {
-    val colors = MaterialTheme.colorScheme
-    Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface)) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(17.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors.onSurface)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(5.dp))
-            Text(description, fontSize = 12.sp, color = colors.onSurfaceVariant)
+            Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
