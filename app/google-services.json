@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "980680438555",
+    "project_id": "revise-5d16f",
+    "storage_bucket": "revise-5d16f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980680438555:android:9561f0895448eca7e099be",
+        "android_client_info": {
+          "package_name": "com.revise.app"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmdtB0dvxLwB-3P0Wv4YbjWfTADOXeQbc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
