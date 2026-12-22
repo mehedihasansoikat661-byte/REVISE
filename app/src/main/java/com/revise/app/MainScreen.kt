@@ -130,30 +130,31 @@ fun MainScreen() {
                         onStudyTimeClick = { showStudyTimeTracking = true },
                         onStudyTargetClick = { showStudyTimeTarget = true },
                         onStudyRoutineClick = { showStudyRoutine = true },
-                            onIntellectualFeatureClick = { selectedIntellectualFeature = it },
-                            onSpiritualFeatureClick = { selectedSpiritualFeature = it },
-                            onSelfCareClick = { showSelfCare = true }
+                        onIntellectualFeatureClick = { selectedIntellectualFeature = it },
+                        onSpiritualFeatureClick = { selectedSpiritualFeature = it },
+                        onSelfCareClick = { showSelfCare = true }
                     )
                 }
 
                 else -> {
                     when (selectedTab) {
                         0 -> HomeScreen(
-                            onPersonalGrowthClick = {
-                                selectedGrowth = "Personal Growth"
-                            },
-                            onIntellectualGrowthClick = {
-                                selectedGrowth = "Intellectual Growth"
-                            },
-                            onSpiritualGrowthClick = {
-                                selectedGrowth = "Spiritual Growth"
-                            },
+                            onPersonalGrowthClick = { selectedGrowth = "Personal Growth" },
+                            onIntellectualGrowthClick = { selectedGrowth = "Intellectual Growth" },
+                            onSpiritualGrowthClick = { selectedGrowth = "Spiritual Growth" },
                             onSelfCareClick = {
                                 selectedGrowth = null
                                 showSelfCare = true
                             }
                         )
-                        1 -> ProgressScreen()
+                        1 -> ProgressScreen(
+                            studyTimeDao = studyTimeDao,
+                            studyTargetDao = studyTargetDao,
+                            studySubjectDao = studySubjectDao,
+                            intellectualDao = intellectualDao,
+                            spiritualDao = spiritualDao,
+                            selfCareDao = selfCareDao
+                        )
                         2 -> ProfileScreen()
                         3 -> SettingsScreen()
                     }
