@@ -14,11 +14,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "980680438555-0rrp1mkabokcbb3lmieiu5e9e4a9rtfn.apps.googleusercontent.com",
+          "client_id": "980680438555-hhaadrmlhafkea6tlp9oel7dkvtmiu00.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.revise.app",
-            "certificate_hash": "726d482ff7b56ceba2b3daed13d1f4486fdd7fcd"
+            "certificate_hash": "2f1a1de579e470c80af367c7e956613833b7de20"
           }
         },
         {
