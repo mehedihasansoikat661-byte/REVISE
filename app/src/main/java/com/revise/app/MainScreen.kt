@@ -23,6 +23,7 @@ import com.revise.app.ui.selfcare.SelfCareScreen
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
+import com.google.firebase.auth.FirebaseAuth
 
 private val Navy = Color(0xFF101A35)
 private val Gold = Color(0xFFD6B45C)
@@ -31,6 +32,7 @@ private val Background = Color(0xFFF7F8FC)
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
+    val auth = remember { FirebaseAuth.getInstance() }
     val database = remember(context) { AppDatabase.getDatabase(context) }
     val studyTimeDao = database.studyTimeDao()
     val studyTargetDao = database.studyTargetDao()
@@ -40,6 +42,16 @@ fun MainScreen() {
     val selfCareDao = database.selfCareDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var signedInUser by remember { mutableStateOf(auth.currentUser) }
+
+    DisposableEffect(auth) {
+        val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            signedInUser = firebaseAuth.currentUser
+            if (firebaseAuth.currentUser == null) selectedTab = 0
+        }
+        auth.addAuthStateListener(authListener)
+        onDispose { auth.removeAuthStateListener(authListener) }
+    }
     var selectedGrowth by remember { mutableStateOf<String?>(null) }
     var showStudyTimeTracking by remember { mutableStateOf(false) }
     var showStudyTimeTarget by remember { mutableStateOf(false) }
@@ -48,6 +60,10 @@ fun MainScreen() {
     var selectedSpiritualFeature by remember { mutableStateOf<String?>(null) }
     var showSelfCare by remember { mutableStateOf(false) }
 
+    if (signedInUser == null) {
+        // Google sign-in is required before any app content can be opened.
+        ProfileScreen()
+    } else {
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -166,6 +182,7 @@ fun MainScreen() {
                 }
             }
         }
+    }
     }
 }
 
