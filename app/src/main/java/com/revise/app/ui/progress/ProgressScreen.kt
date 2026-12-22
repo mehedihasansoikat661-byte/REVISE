@@ -192,7 +192,9 @@ fun ProgressScreen(
             else if (spiritualPercent < 0.7f) add("Try to make your spiritual activities more consistent.")
             if (rangedSelfCare.isEmpty()) add("Update your Self-Care checklist to track daily habits.")
             else if (selfCarePercent < 0.7f) add("Choose one or two missed self-care habits to improve tomorrow.")
-            if (suggestions.isEmpty()) add("Great work. Keep your current routine consistent.")
+        }
+        val finalSuggestions = suggestions.ifEmpty {
+            listOf("Great work. Keep your current routine consistent.")
         }
         Card(
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
@@ -200,7 +202,7 @@ fun ProgressScreen(
             shape = RoundedCornerShape(16.dp)
         ) {
             Column(Modifier.padding(16.dp)) {
-                suggestions.forEach { suggestion ->
+                finalSuggestions.forEach { suggestion ->
                     Text("• $suggestion", color = Navy, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp))
                 }
             }
