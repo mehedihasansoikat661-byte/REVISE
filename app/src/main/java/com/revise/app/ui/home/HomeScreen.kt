@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +21,19 @@ import java.time.temporal.ChronoUnit
 private val Navy = Color(0xFF101A35)
 private val Gold = Color(0xFFD6B45C)
 private val LightBackground = Color(0xFFF7F8FC)
+
+private data class MotivationItem(
+    val category: String,
+    val message: String,
+    val reference: String = ""
+)
+
+private val dailyMotivations = listOf(
+    MotivationItem("ENGLISH QUOTE", "Great things are built through small, consistent steps."),
+    MotivationItem("BENGALI QUOTE", "প্রতিদিনের ছোট ছোট চেষ্টা একদিন বড় পরিবর্তন আনে।"),
+    MotivationItem("QURANIC VERSE", "নিশ্চয়ই কষ্টের সাথে স্বস্তি রয়েছে।", "Quran 94:5–6"),
+    MotivationItem("MOTIVATIONAL TIP", "Choose one important task today and finish it before moving to the next.")
+)
 
 @Composable
 fun HomeScreen(
@@ -60,7 +74,7 @@ fun HomeScreen(
 
         Spacer(Modifier.height(24.dp))
 
-        DashboardCard("Daily Motivation", "Small steps every day create big changes.")
+        DailyMotivationCard(motivation)
 
         YearProgressCard(
             today.year, elapsedDays, remainingDays, totalDays, progress
