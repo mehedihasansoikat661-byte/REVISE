@@ -79,13 +79,13 @@ object CloudSyncManager {
         val local = snapshot(database)
         val remote = collection.get().await()
         if (remote.isEmpty) {
-            if (local.isNotEmpty()) writeRows(collection, local, deleteMissing = false)
+            if (local.isNotEmpty()) writeRows(collection, local)
             return
         }
 
         if (local.isNotEmpty()) {
             val batchRows = local.map { it }
-            writeRows(collection, batchRows, deleteMissing = false)
+            writeRows(collection, batchRows)
         }
         val merged = collection.get().await().documents.mapNotNull { doc ->
             val table = doc.getString("table") ?: return@mapNotNull null
@@ -95,19 +95,18 @@ object CloudSyncManager {
         restoreRows(database, merged)
     }
 
-    /** Uploads the complete local snapshot and propagates deletions. */
+    /** Upserts the complete local snapshot. Cloud rows are never deleted automatically,
+     * so an incomplete local snapshot cannot erase a user's cloud history. */
     suspend fun uploadLatest(database: AppDatabase) {
         val user = FirebaseAuth.getInstance().currentUser ?: return
-        writeRows(userCollection(user.uid), snapshot(database), deleteMissing = true)
+        writeRows(userCollection(user.uid), snapshot(database))
     }
 
     private suspend fun writeRows(
         collection: com.google.firebase.firestore.CollectionReference,
-        rows: List<Row>,
-        deleteMissing: Boolean
+        rows: List<Row>
     ) {
         val existing = collection.get().await().documents.associateBy { it.id }
-        val wanted = rows.associateBy { it.documentId }
         val operations = mutableListOf<suspend (com.google.firebase.firestore.WriteBatch) -> Unit>()
 
         rows.forEach { row ->
@@ -118,12 +117,6 @@ object CloudSyncManager {
                 }
             }
         }
-        if (deleteMissing) {
-            existing.keys.filterNot { it in wanted }.forEach { id ->
-                operations += { batch -> batch.delete(collection.document(id)) }
-            }
-        }
-
         operations.chunked(BATCH_SIZE).forEach { chunk ->
             val batch = FirebaseFirestore.getInstance().batch()
             chunk.forEach { it(batch) }
