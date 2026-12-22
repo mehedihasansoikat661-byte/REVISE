@@ -16,4 +16,16 @@ interface IntellectualDao {
  @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE") fun getBooks():Flow<List<BookEntity>>
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveBook(book:BookEntity)
  @Query("DELETE FROM books WHERE title=:title") suspend fun deleteBook(title:String)
+ @Query("SELECT * FROM skills") suspend fun backupSkills(): List<SkillEntity>
+ @Query("SELECT * FROM skill_routines") suspend fun backupRoutines(): List<SkillRoutineEntity>
+ @Query("SELECT * FROM skill_time_records") suspend fun backupSkillTimes(): List<SkillTimeEntity>
+ @Query("SELECT * FROM books") suspend fun backupBooks(): List<BookEntity>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreSkills(rows: List<SkillEntity>)
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreRoutines(rows: List<SkillRoutineEntity>)
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreSkillTimes(rows: List<SkillTimeEntity>)
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreBooks(rows: List<BookEntity>)
+ @Query("DELETE FROM skills") suspend fun clearSkills()
+ @Query("DELETE FROM skill_routines") suspend fun clearRoutines()
+ @Query("DELETE FROM skill_time_records") suspend fun clearSkillTimes()
+ @Query("DELETE FROM books") suspend fun clearBooks()
 }
