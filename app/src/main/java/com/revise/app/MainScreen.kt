@@ -23,7 +23,13 @@ import com.revise.app.ui.selfcare.SelfCareScreen
 import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
-import com.google.firebase.auth.FirebaseAuth\nimport com.revise.app.data.sync.CloudSyncManager\nimport kotlinx.coroutines.flow.merge\nimport kotlinx.coroutines.flow.map\nimport kotlinx.coroutines.flow.debounce\nimport kotlinx.coroutines.flow.collect\nimport kotlinx.coroutines.flow.catch
+import com.google.firebase.auth.FirebaseAuth
+import com.revise.app.data.sync.CloudSyncManager
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.catch
 
 private val Navy = Color(0xFF101A35)
 private val Gold = Color(0xFFD6B45C)
@@ -42,7 +48,32 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     val selfCareDao = database.selfCareDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
-    var signedInUser by remember { mutableStateOf(auth.currentUser) }\n\n    LaunchedEffect(signedInUser?.uid) {\n        val uid = signedInUser?.uid ?: return@LaunchedEffect\n        try {\n            CloudSyncManager.syncOnStart(database)\n            merge(\n                studyTimeDao.getAllStudyRecords().map { Unit },\n                studyTargetDao.getAllTargets().map { Unit },\n                studySubjectDao.getAllSubjects().map { Unit },\n                intellectualDao.getSkills().map { Unit },\n                intellectualDao.getRoutines().map { Unit },\n                intellectualDao.getSkillTimeRecords().map { Unit },\n                intellectualDao.getBooks().map { Unit },\n                spiritualDao.getAllRecords().map { Unit },\n                selfCareDao.getAllRecords().map { Unit }\n            ).debounce(1800).catch { }.collect {\n                if (FirebaseAuth.getInstance().currentUser?.uid == uid) {\n                    CloudSyncManager.uploadLatest(database)\n                }\n            }\n        } catch (_: Exception) {\n            // Keep local-first use available when offline or when cloud setup is pending.\n        }\n    }\n
+    var signedInUser by remember { mutableStateOf(auth.currentUser) }
+
+    LaunchedEffect(signedInUser?.uid) {
+        val uid = signedInUser?.uid ?: return@LaunchedEffect
+        try {
+            CloudSyncManager.syncOnStart(database)
+            merge(
+                studyTimeDao.getAllStudyRecords().map { Unit },
+                studyTargetDao.getAllTargets().map { Unit },
+                studySubjectDao.getAllSubjects().map { Unit },
+                intellectualDao.getSkills().map { Unit },
+                intellectualDao.getRoutines().map { Unit },
+                intellectualDao.getSkillTimeRecords().map { Unit },
+                intellectualDao.getBooks().map { Unit },
+                spiritualDao.getAllRecords().map { Unit },
+                selfCareDao.getAllRecords().map { Unit }
+            ).debounce(1800).catch { }.collect {
+                if (FirebaseAuth.getInstance().currentUser?.uid == uid) {
+                    CloudSyncManager.uploadLatest(database)
+                }
+            }
+        } catch (_: Exception) {
+            // Keep local-first use available when offline or when cloud setup is pending.
+        }
+    }
+
 
     DisposableEffect(auth) {
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
