@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.revise.app.data.local.database.AppDatabase
 import com.revise.app.data.local.entity.*
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -156,28 +157,26 @@ object CloudSyncManager {
             }
         }
 
-        database.runInTransaction {
-            kotlinx.coroutines.runBlocking {
-                database.studyTimeDao().clearRows()
-                database.studyTargetDao().clearRows()
-                database.studySubjectDao().clearRows()
-                database.intellectualDao().clearSkills()
-                database.intellectualDao().clearRoutines()
-                database.intellectualDao().clearSkillTimes()
-                database.intellectualDao().clearBooks()
-                database.spiritualDao().clearRows()
-                database.selfCareDao().clearRows()
+        database.withTransaction {
+            database.studyTimeDao().clearRows()
+            database.studyTargetDao().clearRows()
+            database.studySubjectDao().clearRows()
+            database.intellectualDao().clearSkills()
+            database.intellectualDao().clearRoutines()
+            database.intellectualDao().clearSkillTimes()
+            database.intellectualDao().clearBooks()
+            database.spiritualDao().clearRows()
+            database.selfCareDao().clearRows()
 
-                database.studyTimeDao().restoreRows(study)
-                database.studyTargetDao().restoreRows(targets)
-                database.studySubjectDao().restoreRows(subjects)
-                database.intellectualDao().restoreSkills(skills)
-                database.intellectualDao().restoreRoutines(routines)
-                database.intellectualDao().restoreSkillTimes(skillTimes)
-                database.intellectualDao().restoreBooks(books)
-                database.spiritualDao().restoreRows(spiritual)
-                database.selfCareDao().restoreRows(selfCare)
-            }
+            database.studyTimeDao().restoreRows(study)
+            database.studyTargetDao().restoreRows(targets)
+            database.studySubjectDao().restoreRows(subjects)
+            database.intellectualDao().restoreSkills(skills)
+            database.intellectualDao().restoreRoutines(routines)
+            database.intellectualDao().restoreSkillTimes(skillTimes)
+            database.intellectualDao().restoreBooks(books)
+            database.spiritualDao().restoreRows(spiritual)
+            database.selfCareDao().restoreRows(selfCare)
         }
     }
 }
