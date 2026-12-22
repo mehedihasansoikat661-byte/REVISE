@@ -24,6 +24,8 @@ import androidx.core.content.ContextCompat
 import com.revise.app.data.backup.BackupManager
 import com.revise.app.data.local.database.AppDatabase
 import com.revise.app.notifications.DailyReminderReceiver
+import com.revise.app.data.sync.CloudSyncManager
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 @Composable
@@ -38,6 +40,9 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
     var infoDialog by remember { mutableStateOf<String?>(null) }
+    var cloudSyncBusy by remember { mutableStateOf(false) }
+    var cloudSyncMessage by remember { mutableStateOf("Automatic sync is ready when you are signed in and online.") }
+    val signedInUser = remember { FirebaseAuth.getInstance().currentUser }
 
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -92,7 +97,44 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
                     if (busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
             }
-            SettingsOption("Cloud Sync", "Not enabled — use Backup & Restore to keep a copy of your records.", onClick = { infoDialog = "sync" })
+            Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(17.dp)) {
+                    Text("Automatic Cloud Sync", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        if (signedInUser != null) "Signed in as ${signedInUser.email ?: "Google account"}. Records sync to your private cloud account when the app is online."
+                        else "Sign in with Google to use cloud sync.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(cloudSyncMessage, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        enabled = !cloudSyncBusy && signedInUser != null,
+                        onClick = {
+                            scope.launch {
+                                cloudSyncBusy = true
+                                cloudSyncMessage = "Syncing your records…"
+                                try {
+                                    CloudSyncManager.syncOnStart(database)
+                                    CloudSyncManager.uploadLatest(database)
+                                    cloudSyncMessage = "Sync completed successfully."
+                                    snackbar.showSnackbar("Cloud sync completed.")
+                                } catch (e: Exception) {
+                                    cloudSyncMessage = "Sync failed. Your local records are still available. ${e.message ?: "Check your connection and try again."}"
+                                    snackbar.showSnackbar("Cloud sync failed.")
+                                } finally {
+                                    cloudSyncBusy = false
+                                }
+                            }
+                        }
+                    ) {
+                        if (cloudSyncBusy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else Text("Sync Now")
+                    }
+                }
+            }
             Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(17.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -141,10 +183,10 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
     infoDialog?.let { key ->
         val (title, message) = when (key) {
             "account" -> "Account & Security" to "REVISE uses Google Sign-in. You can review your signed-in account from the Profile tab. There is no Guest Mode."
-            "sync" -> "Cloud Sync" to "Automatic cloud sync is not enabled. Your records stay in the app's local database. Create a backup file and keep it somewhere safe to protect your records."
+            "sync" -> "Cloud Sync" to "REVISE syncs your records to your private Firestore account when you are signed in and online. Keep Backup & Restore as an additional safety copy."
             "motivation" -> "Daily Motivation" to "The Home screen displays one rotating motivational item when you open the app: a quote, a Bengali quote, a Quranic verse with translation and reference, or a motivational tip."
             "language" -> "Language" to "The app interface is currently available in English."
-            "privacy" -> "Privacy Information" to "Your growth records are stored locally on this device. Google Sign-in is used for account authentication. REVISE does not currently provide automatic cloud sync. Use Backup & Restore to export or restore your records. Keep backup files private because they contain your personal records."
+            "privacy" -> "Privacy Information" to "Your growth records are stored on this device and synced to your private Firestore account when you are signed in and online. Google Sign-in identifies your account. Use Backup & Restore as an additional safety copy, and keep backup files private because they contain your personal records."
             else -> "About REVISE" to "REVISE\nRevise Yourself. Redefine Your Future.\n\nPersonal Growth & Life Management App\n\nDeveloped by MD. Mehedi Hasan Ibna Mahbub"
         }
         AlertDialog(
