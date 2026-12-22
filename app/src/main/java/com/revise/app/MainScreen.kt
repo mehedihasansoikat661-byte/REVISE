@@ -177,7 +177,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                             selfCareDao = selfCareDao
                         )
                         2 -> ProfileScreen()
-                        3 -> SettingsScreen(isDarkMode = isDarkMode, onDarkModeChange = onDarkModeChange)
+                        3 -> SettingsScreen(isDarkMode = isDarkMode, onDarkModeChange = onDarkModeChange, database = database)
                     }
                 }
             }
