@@ -44,6 +44,7 @@ fun HomeScreen(
     onOverallProgressClick: () -> Unit
 ) {
     val today = LocalDate.now()
+    val motivation = remember { dailyMotivations.random() }
     val yearStart = today.withDayOfYear(1)
     val nextYearStart = yearStart.plusYears(1)
 
@@ -107,6 +108,25 @@ fun HomeScreen(
         )
 
         DashboardCard("Overall Progress", "Track your personal growth journey.", onOverallProgressClick)
+    }
+}
+
+@Composable
+private fun DailyMotivationCard(item: MotivationItem) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Navy)
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            Text(item.category, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Text(item.message, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            if (item.reference.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(item.reference, color = Gold, fontSize = 12.sp)
+            }
+        }
     }
 }
 
