@@ -50,6 +50,7 @@ dependencies {
     // Firebase Authentication
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
     // Credential Manager for modern Google Sign-In
     implementation("androidx.credentials:credentials:1.3.0")
