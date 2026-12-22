@@ -26,7 +26,8 @@ fun HomeScreen(
     onPersonalGrowthClick: () -> Unit,
     onIntellectualGrowthClick: () -> Unit,
     onSpiritualGrowthClick: () -> Unit,
-    onSelfCareClick: () -> Unit
+    onSelfCareClick: () -> Unit,
+    onOverallProgressClick: () -> Unit
 ) {
     val today = LocalDate.now()
     val yearStart = today.withDayOfYear(1)
@@ -91,7 +92,7 @@ fun HomeScreen(
             onSelfCareClick
         )
 
-        DashboardCard("Overall Progress", "Track your personal growth journey.")
+        DashboardCard("Overall Progress", "Track your personal growth journey.", onOverallProgressClick)
     }
 }
 
