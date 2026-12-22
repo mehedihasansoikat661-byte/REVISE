@@ -7,11 +7,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,6 +27,8 @@ import java.time.temporal.ChronoUnit
 private val Navy = Color(0xFF101A35)
 private val Gold = Color(0xFFD6B45C)
 private val LightBackground = Color(0xFFF7F8FC)
+private val IconBlue = Color(0xFF416A9F)
+private val TileBackground = Color(0xFFF0F4FC)
 
 private data class MotivationItem(
     val category: String,
@@ -81,31 +89,57 @@ fun HomeScreen(
             today.year, elapsedDays, remainingDays, totalDays, progress
         )
 
-        DashboardCard("Today's Activity", "Your daily growth activities will appear here.")
-
-        DashboardCard(
-            "Personal Growth",
-            "Study Routine • Study Time • Study Time Target",
-            onPersonalGrowthClick
+        Text(
+            "Today's Activity",
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            color = Navy,
+            modifier = Modifier.padding(bottom = 12.dp)
         )
 
-        DashboardCard(
-            "Intellectual Growth",
-            "Skill Learning • Skill Development • Reading Books",
-            onIntellectualGrowthClick
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            GrowthGridCard(
+                title = "Personal Growth",
+                description = "Study Routine • Study Time • Study Time Target",
+                icon = Icons.Outlined.TrendingUp,
+                onClick = onPersonalGrowthClick,
+                modifier = Modifier.weight(1f)
+            )
+            GrowthGridCard(
+                title = "Intellectual Growth",
+                description = "Skill Learning • Skill Development • Reading Books",
+                icon = Icons.Outlined.Psychology,
+                onClick = onIntellectualGrowthClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
-        DashboardCard(
-            "Spiritual Growth",
-            "Daily Prayers • Quran • Hadith",
-            onSpiritualGrowthClick
-        )
+        Spacer(Modifier.height(12.dp))
 
-        DashboardCard(
-            "Self-Care",
-            "Sleep • Water • Exercise • Self-Control",
-            onSelfCareClick
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            GrowthGridCard(
+                title = "Spiritual Growth",
+                description = "Daily Prayers • Quran • Hadith",
+                icon = Icons.Outlined.FavoriteBorder,
+                onClick = onSpiritualGrowthClick,
+                modifier = Modifier.weight(1f)
+            )
+            GrowthGridCard(
+                title = "Self-Care",
+                description = "Sleep • Water • Exercise • Self-Control",
+                icon = Icons.Outlined.AutoAwesome,
+                onClick = onSelfCareClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
 
         DashboardCard("Overall Progress", "Track your personal growth journey.", onOverallProgressClick)
     }
@@ -175,6 +209,51 @@ private fun YearProgressCard(
                     Text("Completed", color = Color.White, fontSize = 11.sp)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GrowthGridCard(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .heightIn(min = 168.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = TileBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = IconBlue,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                title,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                color = Navy
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                description,
+                fontSize = 12.sp,
+                color = Color(0xFF778096),
+                lineHeight = 17.sp
+            )
         }
     }
 }
