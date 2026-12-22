@@ -20,6 +20,12 @@ interface StudySubjectDao {
         updateCompletion(subject.subject, subject.completed)
     }
 
+    @Query("UPDATE OR IGNORE study_subjects SET subject = :newName WHERE subject = :oldName")
+    suspend fun renameSubject(oldName: String, newName: String): Int
+
+    @Query("DELETE FROM study_subjects WHERE subject = :subject")
+    suspend fun deleteSubject(subject: String)
+
     @Query("SELECT * FROM study_subjects ORDER BY subject COLLATE NOCASE ASC")
     fun getAllSubjects(): Flow<List<StudySubjectEntity>>
 }
