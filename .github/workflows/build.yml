@@ -29,6 +29,9 @@ jobs:
       - name: Generate Gradle Wrapper
         run: gradle wrapper --gradle-version 8.9
 
+      - name: Print Android Signing Fingerprints
+        run: gradle :app:signingReport
+
       - name: Build Debug APK
         run: gradle assembleDebug
 
