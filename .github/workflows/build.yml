@@ -3,7 +3,8 @@ name: REVISE Android Build
 "on":
   push:
     branches:
-      - main\n      - feature/automatic-cloud-sync
+      - main
+      - feature/automatic-cloud-sync
   workflow_dispatch:
 
 jobs:
