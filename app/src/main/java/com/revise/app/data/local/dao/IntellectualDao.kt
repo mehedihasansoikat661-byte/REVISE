@@ -13,6 +13,7 @@ interface IntellectualDao {
  @Query("DELETE FROM skill_routines WHERE id=:id") suspend fun deleteRoutine(id:Long)
  @Query("SELECT * FROM skill_time_records ORDER BY date DESC,id DESC") fun getSkillTimeRecords():Flow<List<SkillTimeEntity>>
  @Insert suspend fun addSkillTime(record:SkillTimeEntity)
+ @Query("DELETE FROM skill_time_records WHERE id=:id") suspend fun deleteSkillTime(id:Long)
  @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE") fun getBooks():Flow<List<BookEntity>>
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveBook(book:BookEntity)
  @Query("DELETE FROM books WHERE title=:title") suspend fun deleteBook(title:String)
