@@ -1,6 +1,7 @@
 package com.revise.app.ui.progress
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +52,8 @@ private data class HistoryEntry(
     val activity: String,
     val completed: Boolean
 )
+
+private data class ChartPoint(val label: String, val actual: Float, val target: Float? = null)
 
 private data class DashboardTile(
     val title: String,
