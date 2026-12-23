@@ -114,10 +114,9 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
 
                 selectedTab == 0 && selectedIntellectualFeature != null -> {
                     when (selectedIntellectualFeature) {
-                        "Skill Learning Tracker" -> SkillLearningTrackerScreen(intellectualDao) { selectedIntellectualFeature = null }
-                        "Skill Development Routine" -> SkillDevelopmentRoutineScreen(intellectualDao) { selectedIntellectualFeature = null }
-                        "Skill Development Time Tracking" -> SkillDevelopmentTimeScreen(intellectualDao) { selectedIntellectualFeature = null }
-                        "Skill Development Time Target" -> { showSkillTimeTarget = true; selectedIntellectualFeature = null }
+                        "Add a Skill" -> SkillLearningTrackerScreen(intellectualDao) { selectedIntellectualFeature = null }
+                        "Skill Development Time (Permanent)" -> { showSkillTimeTarget = true; selectedIntellectualFeature = null }
+                        "Skill Time Tracker" -> SkillDevelopmentTimeScreen(intellectualDao) { selectedIntellectualFeature = null }
                         "Reading Books" -> BookReadingScreen(intellectualDao) { selectedIntellectualFeature = null }
                     }
                 }
@@ -209,10 +208,9 @@ private fun GrowthSectionScreen(
             "Study Time Target"
         )
         "Intellectual Growth" -> listOf(
-            "Skill Learning Tracker",
-            "Skill Development Routine",
-            "Skill Development Time Tracking",
-            "Skill Development Time Target",
+            "Add a Skill",
+            "Skill Development Time (Permanent)",
+            "Skill Time Tracker",
             "Reading Books"
         )
         "Spiritual Growth" -> listOf(
@@ -259,8 +257,7 @@ private fun GrowthSectionScreen(
                             "Study Time Tracking" -> onStudyTimeClick()
                             "Study Time Target" -> onStudyTargetClick()
                             "Study Routine" -> onStudyRoutineClick()
-                            "Skill Learning Tracker", "Skill Development Routine", "Skill Development Time Tracking", "Reading Books" -> onIntellectualFeatureClick(activity)
-                            "Skill Development Time Target" -> onIntellectualFeatureClick(activity)
+                            "Add a Skill", "Skill Development Time (Permanent)", "Skill Time Tracker", "Reading Books" -> onIntellectualFeatureClick(activity)
                             "Five Daily Prayers Tracker", "Tahajjud Tracker", "Quran Reading & Listening", "Hadith Reading" -> onSpiritualFeatureClick(activity)
                             "Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control" -> onSelfCareClick()
                         }
