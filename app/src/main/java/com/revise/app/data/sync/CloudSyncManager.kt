@@ -93,17 +93,12 @@ object CloudSyncManager {
     }
 
     private suspend fun sync(database: AppDatabase) = syncMutex.withLock {
-        val user = FirebaseAuth.getInstance().currentUser ?: return
+        val user = FirebaseAuth.getInstance().currentUser ?: return@withLock
         val recordsCollection = userCollection(user.uid, RECORDS)
         val changesCollection = userCollection(user.uid, CHANGES)
 
-        val localRows = snapshot(database).associateBy { it.key }
-        val localChanges = database.syncChangeDao().getAll().associate {
-            RecordKey(it.tableName, it.recordId) to Change(
-                RecordKey(it.tableName, it.recordId), it.deleted, it.changedAt
-            )
-        }
-
+        // Fetch cloud state first. The local snapshot is taken afterwards, inside
+        // a Room transaction, so edits made during network reads are not lost.
         val remoteRecordDocs = recordsCollection.get().await().documents
         val remoteRows = remoteRecordDocs.mapNotNull { doc ->
             val table = doc.getString("table") ?: return@mapNotNull null
@@ -120,45 +115,56 @@ object CloudSyncManager {
             key to Change(key, doc.getBoolean("deleted") ?: false, doc.getLong("changedAt") ?: 0L)
         }.toMap()
 
-        val allKeys = buildSet {
-            addAll(localRows.keys)
-            addAll(remoteRows.keys)
-            addAll(localChanges.keys)
-            addAll(remoteChanges.keys)
-        }
-        val mergedChanges = mutableListOf<Change>()
-        val mergedRows = mutableListOf<Row>()
-
-        allKeys.forEach { key ->
-            val localChange = localChanges[key]
-            val remoteChange = remoteChanges[key]
-            val chosen = when {
-                localChange == null -> remoteChange
-                remoteChange == null -> localChange
-                localChange.changedAt > remoteChange.changedAt -> localChange
-                remoteChange.changedAt > localChange.changedAt -> remoteChange
-                localChange.deleted != remoteChange.deleted ->
-                    if (localChange.deleted) localChange else remoteChange
-                else -> localChange
+        val mergedState = database.withTransaction {
+            val localRows = snapshot(database).associateBy { it.key }
+            val localChanges = database.syncChangeDao().getAll().associate {
+                RecordKey(it.tableName, it.recordId) to Change(
+                    RecordKey(it.tableName, it.recordId), it.deleted, it.changedAt
+                )
             }
-            val state = chosen ?: Change(key, false, 0L)
-            mergedChanges += state
-            if (!state.deleted) {
-                val row = when {
-                    localChange != null && state == localChange -> localRows[key] ?: remoteRows[key]
-                    remoteChange != null && state == remoteChange -> remoteRows[key] ?: localRows[key]
-                    else -> localRows[key] ?: remoteRows[key]
+
+            val allKeys = buildSet {
+                addAll(localRows.keys)
+                addAll(remoteRows.keys)
+                addAll(localChanges.keys)
+                addAll(remoteChanges.keys)
+            }
+            val mergedChanges = mutableListOf<Change>()
+            val mergedRows = mutableListOf<Row>()
+
+            allKeys.forEach { key ->
+                val localChange = localChanges[key]
+                val remoteChange = remoteChanges[key]
+                val chosen = when {
+                    localChange == null -> remoteChange
+                    remoteChange == null -> localChange
+                    localChange.changedAt > remoteChange.changedAt -> localChange
+                    remoteChange.changedAt > localChange.changedAt -> remoteChange
+                    localChange.deleted != remoteChange.deleted ->
+                        if (localChange.deleted) localChange else remoteChange
+                    else -> localChange
                 }
-                if (row != null) mergedRows += row
+                val state = chosen ?: Change(key, false, 0L)
+                mergedChanges += state
+                if (!state.deleted) {
+                    val row = when {
+                        localChange != null && state == localChange -> localRows[key] ?: remoteRows[key]
+                        remoteChange != null && state == remoteChange -> remoteRows[key] ?: localRows[key]
+                        else -> localRows[key] ?: remoteRows[key]
+                    }
+                    if (row != null) mergedRows += row
+                }
             }
+
+            restoreRows(database, mergedRows)
+            database.syncChangeDao().clear()
+            database.syncChangeDao().replaceAll(
+                mergedChanges.map { SyncChangeEntity(it.key.table, it.key.id, it.deleted, it.changedAt) }
+            )
+            mergedRows to mergedChanges
         }
 
-        restoreRows(database, mergedRows)
-        database.syncChangeDao().clear()
-        database.syncChangeDao().replaceAll(
-            mergedChanges.map { SyncChangeEntity(it.key.table, it.key.id, it.deleted, it.changedAt) }
-        )
-        publish(recordsCollection, changesCollection, mergedRows, mergedChanges)
+        publish(recordsCollection, changesCollection, mergedState.first, mergedState.second)
     }
 
     /** Merge local and cloud state before publishing; safe for normal startup and manual sync. */
