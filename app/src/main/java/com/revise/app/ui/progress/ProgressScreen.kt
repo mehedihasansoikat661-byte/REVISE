@@ -216,7 +216,7 @@ private fun GrowthChartDetail(
     val today = LocalDate.now()
     val days = when (period) {
         "Daily" -> listOf(today.plusDays(weekOffset.toLong()))
-        "Monthly" -> (0..29).map { today.withDayOfMonth(1).plusDays(it.toLong()) }.filter { it.month == today.month }
+        "Monthly" -> (0 until today.lengthOfMonth()).map { today.withDayOfMonth(1).plusDays(it.toLong()) }.filter { it.month == today.month }
         else -> (0..6).map { today.minusDays((6 - it).toLong()).plusWeeks(weekOffset.toLong()) }
     }
     val values = days.map { date -> records.filter { parseDate(it.first) == date }.sumOf { it.second } }
@@ -232,7 +232,26 @@ private fun GrowthChartDetail(
             }
         }
         if (period == "Weekly") {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp).pointerInput(weekOffset) {
+                    var dragDistance = 0f
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { _, amount -> dragDistance += amount },
+                        onDragEnd = {
+                            if (dragDistance > 60f) {
+                                weekOffset--
+                                selectedIndex = 6
+                            } else if (dragDistance < -60f && weekOffset < 0) {
+                                weekOffset++
+                                selectedIndex = 6
+                            }
+                            dragDistance = 0f
+                        }
+                    )
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 TextButton(onClick = { weekOffset--; selectedIndex = 6 }) { Text("‹ Previous") }
                 Text(when (weekOffset) { 0 -> "This week"; -1 -> "Last week"; else -> if (weekOffset < 0) "${-weekOffset} weeks ago" else "${weekOffset} weeks ahead" }, color = Navy, fontWeight = FontWeight.SemiBold)
                 TextButton(onClick = { if (weekOffset < 0) weekOffset++; selectedIndex = 6 }, enabled = weekOffset < 0) { Text("Next ›") }
