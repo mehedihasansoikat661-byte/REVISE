@@ -15,6 +15,7 @@ interface IntellectualDao {
  @Query("DELETE FROM skills WHERE name=:name") suspend fun deleteSkill(name:String)
  @Query("SELECT * FROM skill_routines ORDER BY id DESC") fun getRoutines(): Flow<List<SkillRoutineEntity>>
  @Insert suspend fun addRoutine(item:SkillRoutineEntity)
+ @Query("UPDATE skill_routines SET title=:title WHERE id=:id") suspend fun updateRoutine(id:Long,title:String)
  @Query("UPDATE skill_routines SET completed=:completed WHERE id=:id") suspend fun setRoutineCompleted(id:Long,completed:Boolean)
  @Query("DELETE FROM skill_routines WHERE id=:id") suspend fun deleteRoutine(id:Long)
  @Query("SELECT * FROM skill_time_records ORDER BY date DESC,id DESC") fun getSkillTimeRecords():Flow<List<SkillTimeEntity>>
