@@ -387,15 +387,146 @@ private fun DetailProgress(title: String, progress: Float) {
 }
 
 @Composable
-private fun SuggestionCard(message: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Text(message, color = Navy, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+private fun SuggestionCard(title: String, message: String, background: Color = Color.White, foreground: Color = Navy) {
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = background)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, color = foreground, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(message, color = foreground, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        }
     }
 }
+
+@Composable
+private fun LineChartCard(title: String, points: List<ChartPoint>, actualLabel: String, targetLabel: String?,
+    accent: Color, note: String? = null) {
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                LegendDot(actualLabel, accent)
+                if (targetLabel != null && points.any { it.target != null }) LegendDot(targetLabel, Color(0xFF64748B))
+            }
+            if (points.none { it.actual > 0f } && points.none { (it.target ?: 0f) > 0f }) {
+                Text("No records for this period yet.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 28.dp))
+            } else {
+                Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+                    val left = 8.dp.toPx()
+                    val right = size.width - 8.dp.toPx()
+                    val top = 12.dp.toPx()
+                    val bottom = size.height - 12.dp.toPx()
+                    val maxValue = (points.maxOfOrNull { maxOf(it.actual, it.target ?: 0f) } ?: 1f).coerceAtLeast(1f) * 1.15f
+                    repeat(4) { index ->
+                        val y = top + (bottom - top) * index / 3f
+                        drawLine(Color(0xFFE8EBF1), androidx.compose.ui.geometry.Offset(left, y),
+                            androidx.compose.ui.geometry.Offset(right, y), 1.dp.toPx())
+                    }
+                    fun series(values: List<Float?>, color: Color) {
+                        val valid = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
+                        valid.forEachIndexed { position, pair ->
+                            val x = if (points.size <= 1) (left + right) / 2f else left + (right - left) * pair.first / (points.size - 1).toFloat()
+                            val y = bottom - (pair.second / maxValue) * (bottom - top)
+                            drawCircle(color, 3.5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                            if (position > 0) {
+                                val previous = valid[position - 1]
+                                val px = if (points.size <= 1) (left + right) / 2f else left + (right - left) * previous.first / (points.size - 1).toFloat()
+                                val py = bottom - (previous.second / maxValue) * (bottom - top)
+                                drawLine(color, androidx.compose.ui.geometry.Offset(px, py), androidx.compose.ui.geometry.Offset(x, y), 2.5.dp.toPx())
+                            }
+                        }
+                    }
+                    series(points.map { it.target }, Color(0xFF64748B))
+                    series(points.map { it.actual }, accent)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(points.firstOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
+                    if (points.size > 2) Text(points[points.size / 2].label, color = Color.Gray, fontSize = 10.sp)
+                    Text(points.lastOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
+                }
+            }
+            if (note != null) Text(note, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun BarChartCard(title: String, points: List<ChartPoint>, accent: Color) {
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (points.none { it.actual > 0f }) {
+                Text("No completed activities recorded for this period.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 28.dp))
+            } else {
+                Canvas(Modifier.fillMaxWidth().height(170.dp).padding(top = 12.dp)) {
+                    val count = points.size.coerceAtLeast(1)
+                    val groupWidth = size.width / count
+                    val barWidth = (groupWidth * 0.48f).coerceAtMost(18.dp.toPx())
+                    val maxValue = (points.maxOfOrNull { it.target ?: it.actual } ?: 1f).coerceAtLeast(1f)
+                    points.forEachIndexed { index, point ->
+                        val x = groupWidth * index + (groupWidth - barWidth) / 2f
+                        val totalHeight = size.height * 0.82f
+                        val totalBar = totalHeight * ((point.target ?: 0f) / maxValue)
+                        val completedBar = totalHeight * (point.actual / maxValue)
+                        drawRoundRect(Color(0xFFE8EBF1), androidx.compose.ui.geometry.Offset(x, size.height - totalBar),
+                            androidx.compose.ui.geometry.Size(barWidth, totalBar), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                        drawRoundRect(accent, androidx.compose.ui.geometry.Offset(x, size.height - completedBar),
+                            androidx.compose.ui.geometry.Size(barWidth, completedBar), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(points.firstOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
+                    if (points.size > 2) Text(points[points.size / 2].label, color = Color.Gray, fontSize = 10.sp)
+                    Text(points.lastOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 8.dp)) {
+                LegendDot("Completed", accent)
+                LegendDot("Total", Color(0xFFB9C2D0))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(label: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.size(8.dp).background(color, RoundedCornerShape(50)))
+        Text(label, color = Color.Gray, fontSize = 11.sp)
+    }
+}
+
+private fun dateLabel(value: String): String = try { LocalDate.parse(value).dayOfMonth.toString() } catch (_: Exception) { value }
+
+private fun studySuggestion(hasRecords: Boolean, hasTargets: Boolean, achieved: Int, total: Int): String = when {
+    !hasRecords -> "এই সময়ের পড়াশোনার সময় এখনো রেকর্ড হয়নি। প্রতিদিনের Study Time লিখে রাখো।"
+    !hasTargets -> "Study Time রেকর্ড হয়েছে, কিন্তু এই সময়ের Target নেই। আগের দিন থেকেই বাস্তবসম্মত দৈনিক লক্ষ্য নির্ধারণ করো।"
+    achieved == total -> "চমৎকার! এই সময়ের সব Study Target পূরণ হয়েছে। একই ধারাবাহিকতা বজায় রেখে দুর্বল বিষয়গুলোতেও সময় দাও।"
+    else -> "তোমার " + total + "টি Study Target-এর মধ্যে " + achieved + "টি পূরণ হয়েছে। যেদিন ঘাটতি হয়েছে, পরের দিন সময় ভাগ করে পড়া শেষ করো।"
+}
+
+private fun skillsSuggestion(hasRecords: Boolean, minutes: Int, completed: Int, total: Int): String = when {
+    !hasRecords && total == 0 -> "এই সময়ের Skill Learning বা Routine-এর কোনো রেকর্ড নেই। একটি skill বেছে নিয়ে নিয়মিত অনুশীলনের সময় লিখে রাখো।"
+    !hasRecords -> "এই সময় Skill Learning Time রেকর্ড হয়নি। Routine থাকলে সেটি সম্পন্ন করো এবং শেখার সময়ও নথিভুক্ত করো।"
+    minutes < 60 -> "এই সময় Skill Learning হয়েছে " + minutes + " মিনিট। প্রতিদিন নির্দিষ্ট অনুশীলনের সময় রাখো এবং শেখা বিষয় কাজে প্রয়োগ করো।"
+    total > 0 && completed < total -> "Skill Learning চলছে। বাকি " + (total - completed) + "টি routine ধাপে ধাপে শেষ করার পরিকল্পনা করো।"
+    else -> "ভালো অগ্রগতি। নিয়মিত অনুশীলন চালিয়ে যাও এবং শেখা skill দিয়ে ছোট বাস্তব কাজ সম্পন্ন করো।"
+}
+
+private fun spiritualSuggestion(hasRecords: Boolean, percent: Float): String = when {
+    !hasRecords -> "এই সময়ের Spiritual activity রেকর্ড পাওয়া যায়নি। পাঁচ ওয়াক্ত নামাজসহ দৈনিক আমলগুলো নিয়মিত ট্র্যাক করো।"
+    percent >= 1f -> "আলহামদুলিল্লাহ, এই সময়ের রেকর্ড করা সব Spiritual activity সম্পন্ন হয়েছে। ইবাদতে আন্তরিকতা ও ধারাবাহিকতা বজায় রাখো।"
+    else -> "কিছু Spiritual activity অসম্পূর্ণ রয়েছে। নিয়মিত নামাজ ও প্রতিদিনের কুরআন পড়া/শোনার অভ্যাসে মনোযোগ দাও।"
+}
+
+private fun selfCareSuggestion(hasRecords: Boolean, percent: Float): String = when {
+    !hasRecords -> "এই সময়ের Self-care রেকর্ড নেই। ঘুম, পানি পান, দাঁত ব্রাশ ও ব্যায়ামের অভ্যাসগুলো প্রতিদিন ট্র্যাক করো।"
+    percent >= 1f -> "দারুণ! এই সময়ের রেকর্ড করা সব Self-care habit সম্পন্ন হয়েছে। স্বাস্থ্যকর রুটিন বজায় রাখো।"
+    else -> "কিছু Self-care habit বাদ পড়েছে। ঘুম, পানি পান ও ব্যায়ামের জন্য নির্দিষ্ট সময় ঠিক করে ধারাবাহিকতা বাড়াও।"
+}
+
+
 
 @Composable
 private fun HistoryRow(entry: HistoryEntry) {
