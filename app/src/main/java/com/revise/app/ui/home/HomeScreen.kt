@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -42,15 +43,6 @@ private val SpiritualInk = Color(0xFF7950A5)
 private val SelfCareBg = Color(0xFFE0F3F4)
 private val SelfCareInk = Color(0xFF24777A)
 
-private data class MotivationItem(val category: String, val message: String, val reference: String = "")
-
-private val dailyMotivations = listOf(
-    MotivationItem("ENGLISH QUOTE", "Great things are built through small, consistent steps."),
-    MotivationItem("BENGALI QUOTE", "প্রতিদিনের ছোট ছোট চেষ্টা একদিন বড় পরিবর্তন আনে।"),
-    MotivationItem("QURANIC VERSE", "নিশ্চয়ই কষ্টের সাথে স্বস্তি রয়েছে।", "Quran 94:5–6"),
-    MotivationItem("MOTIVATIONAL TIP", "Choose one important task today and finish it before moving to the next.")
-)
-
 @Composable
 fun HomeScreen(
     studyTimeDao: StudyTimeDao,
@@ -64,6 +56,7 @@ fun HomeScreen(
     onSelfCareClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val today = LocalDate.now().toString()
     val studyRecords by studyTimeDao.getAllStudyRecords().collectAsState(initial = emptyList())
     val studyTargets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
@@ -71,7 +64,7 @@ fun HomeScreen(
     val skillTargets by intellectualDao.getPermanentSkillTargets().collectAsState(initial = emptyList())
     val spiritualRecords by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
     val selfCareRecords by selfCareDao.getAllRecords().collectAsState(initial = emptyList())
-    val motivation = remember { dailyMotivations.random() }
+    val motivation = remember(context) { MotivationLibrary.next(context) }
 
     val todayStudy = studyRecords.firstOrNull { it.date == today }
     val todayStudyMinutes = todayStudy?.let { it.hours * 60 + it.minutes } ?: 0
