@@ -163,7 +163,7 @@ private fun GrowthCard(title: String, bg: Color, ink: Color, modifier: Modifier,
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             when (icon) {
                 "study" -> ThreeBarsIcon(ink, Modifier.size(30.dp))
-                "brain" -> Icon(Icons.Outlined.Psychology, null, tint = ink, modifier = Modifier.size(30.dp))
+                "brain" -> BrainOutlineIcon(ink, Modifier.size(30.dp))
                 "moon" -> CrescentStarIcon(ink, Modifier.size(30.dp))
                 else -> HeartPulseIcon(ink, Modifier.size(30.dp))
             }
@@ -770,5 +770,38 @@ private fun HeartPulseIcon(color: Color, modifier: Modifier = Modifier) {
             lineTo(size.width * .79f, size.height * .45f)
         }
         drawPath(pulse, color, style = Stroke(width = size.width * .075f, cap = StrokeCap.Round))
+    }
+}
+
+
+@Composable
+private fun BrainOutlineIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val brain = Path().apply {
+            moveTo(size.width * .49f, size.height * .16f)
+            cubicTo(size.width * .42f, size.height * .02f, size.width * .20f, size.height * .08f, size.width * .19f, size.height * .27f)
+            cubicTo(size.width * .05f, size.height * .31f, size.width * .07f, size.height * .53f, size.width * .19f, size.height * .58f)
+            cubicTo(size.width * .15f, size.height * .77f, size.width * .34f, size.height * .90f, size.width * .49f, size.height * .82f)
+            cubicTo(size.width * .64f, size.height * .90f, size.width * .84f, size.height * .77f, size.width * .81f, size.height * .58f)
+            cubicTo(size.width * .94f, size.height * .51f, size.width * .94f, size.height * .31f, size.width * .81f, size.height * .27f)
+            cubicTo(size.width * .79f, size.height * .08f, size.width * .57f, size.height * .02f, size.width * .51f, size.height * .16f)
+            close()
+        }
+        drawPath(brain, color, style = Stroke(width = size.width * .085f, cap = StrokeCap.Round))
+        val folds = Path().apply {
+            moveTo(size.width * .50f, size.height * .16f)
+            lineTo(size.width * .50f, size.height * .83f)
+            moveTo(size.width * .28f, size.height * .29f)
+            cubicTo(size.width * .39f, size.height * .25f, size.width * .43f, size.height * .36f, size.width * .42f, size.height * .46f)
+            cubicTo(size.width * .40f, size.height * .57f, size.width * .31f, size.height * .59f, size.width * .25f, size.height * .55f)
+            moveTo(size.width * .27f, size.height * .67f)
+            cubicTo(size.width * .37f, size.height * .65f, size.width * .43f, size.height * .70f, size.width * .43f, size.height * .79f)
+            moveTo(size.width * .72f, size.height * .29f)
+            cubicTo(size.width * .61f, size.height * .25f, size.width * .57f, size.height * .36f, size.width * .58f, size.height * .46f)
+            cubicTo(size.width * .60f, size.height * .57f, size.width * .69f, size.height * .59f, size.width * .75f, size.height * .55f)
+            moveTo(size.width * .73f, size.height * .67f)
+            cubicTo(size.width * .63f, size.height * .65f, size.width * .57f, size.height * .70f, size.width * .57f, size.height * .79f)
+        }
+        drawPath(folds, color, style = Stroke(width = size.width * .07f, cap = StrokeCap.Round))
     }
 }
