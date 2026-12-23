@@ -143,17 +143,25 @@ fun ProfileScreen() {
             title = "Account Information",
             description = if (user == null) "Sign in with Google to connect your account." else "Your Google account is connected to REVISE."
         )
-        ProfileInfoCard(
-            title = "About REVISE",
-            description = "Personal Growth & Life Management App"
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Developed by MD. Mehedi Hasan Ibna Mahbub",
-            modifier = Modifier.fillMaxWidth(),
-            fontSize = 12.sp,
-            color = Color.Gray
-        )
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Text("About REVISE", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Navy)
+                Spacer(Modifier.height(5.dp))
+                Text("Personal Growth & Life Management App", fontSize = 12.sp, color = Color.Gray)
+                Spacer(Modifier.height(12.dp))
+                Text("Developed by", fontSize = 12.sp, color = Color.Gray)
+                Text(
+                    "MD. Mehedi Hasan Ibna Mahbub",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Navy
+                )
+            }
+        }
     }
 }
 
