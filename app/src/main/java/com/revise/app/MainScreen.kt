@@ -159,6 +159,11 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 else -> {
                     when (selectedTab) {
                         0 -> HomeScreen(
+                            studyTimeDao = studyTimeDao,
+                            studyTargetDao = studyTargetDao,
+                            intellectualDao = intellectualDao,
+                            spiritualDao = spiritualDao,
+                            selfCareDao = selfCareDao,
                             onPersonalGrowthClick = { selectedGrowth = "Personal Growth" },
                             onIntellectualGrowthClick = { selectedGrowth = "Intellectual Growth" },
                             onSpiritualGrowthClick = { selectedGrowth = "Spiritual Growth" },
@@ -166,11 +171,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                                 selectedGrowth = null
                                 showSelfCare = true
                             },
-                            onOverallProgressClick = {
-                                selectedGrowth = null
-                                showSelfCare = false
-                                selectedTab = 1
-                            }
+                            onProfileClick = { selectedTab = 2 }
                         )
                         1 -> ProgressScreen(
                             studyTimeDao = studyTimeDao,
