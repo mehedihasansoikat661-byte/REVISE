@@ -34,6 +34,7 @@ fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var editingSkill by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteSkill by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
 
     IntellectualPage("Add a Skill", onBack) {
@@ -60,7 +61,6 @@ fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
                         if (oldName != newName) {
                             dao.renameSkillTimeRecords(oldName, newName)
                             dao.renameSkillTimeTargets(oldName, newName)
-                            dao.renamePermanentSkillTarget(oldName, newName)
                         }
                         editingSkill = null
                         name = ""
@@ -88,23 +88,28 @@ fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
                         note = skill.note
                         message = ""
                     }) { Text("Edit") }
-                    TextButton(onClick = {
-                        scope.launch {
-                            dao.deleteSkillTimeRecords(skill.name)
-                            dao.deleteSkillTimeTargets(skill.name)
-                            dao.deletePermanentSkillTarget(skill.name)
-                            dao.deleteSkill(skill.name)
-                            if (editingSkill == skill.name) {
-                                editingSkill = null
-                                name = ""
-                                note = ""
-                            }
-                        }
-                    }) { Text("Delete") }
+                    TextButton(onClick = { pendingDeleteSkill = skill.name }) { Text("Delete") }
                 }
             }
         }
         if (skills.isEmpty()) Text("No skills added yet.")
+    }
+    pendingDeleteSkill?.let { skillName ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteSkill = null },
+            title = { Text("Delete skill?") },
+            text = { Text("Delete $skillName and its linked targets and learning-time records?") },
+            confirmButton = { TextButton(onClick = {
+                scope.launch {
+                    dao.deleteSkillTimeRecords(skillName)
+                    dao.deleteSkillTimeTargets(skillName)
+                    dao.deleteSkill(skillName)
+                    if (editingSkill == skillName) { editingSkill = null; name = ""; note = "" }
+                }
+                pendingDeleteSkill = null
+            }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { pendingDeleteSkill = null }) { Text("Cancel") } }
+        )
     }
 }
 
@@ -158,7 +163,7 @@ fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
 fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val skills by dao.getSkills().collectAsState(initial = emptyList())
     val records by dao.getSkillTimeRecords().collectAsState(initial = emptyList())
-    val targets by dao.getPermanentSkillTargets().collectAsState(initial = emptyList())
+    val targets by dao.getSkillTimeTargets().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     var skill by remember { mutableStateOf("") }
@@ -173,7 +178,7 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val validTime = h != null && m != null && h >= 0 && m in 0..59 && (h > 0 || m > 0)
 
     IntellectualPage("Skill Time Tracker", onBack) {
-        Text("Record actual time spent and compare it with each permanent target.")
+        Text("Record actual time spent and compare it with the daily target for the selected date.")
         OutlinedTextField(date, { date = it; message = "" }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (!validDate) Text("Enter a valid date in YYYY-MM-DD format.", color = MaterialTheme.colorScheme.error)
 
@@ -182,7 +187,7 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
             Text("Add a skill first in Add a Skill.")
         } else {
             skills.forEach { item ->
-                val target = targets.firstOrNull { it.skill == item.name }
+                val target = targets.firstOrNull { it.targetDate == date && it.skill == item.name }
                 val actualMinutes = records.filter { it.date == date && it.skill == item.name }.sumOf { it.hours * 60 + it.minutes }
                 Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                     Column(Modifier.fillMaxWidth().padding(13.dp)) {
