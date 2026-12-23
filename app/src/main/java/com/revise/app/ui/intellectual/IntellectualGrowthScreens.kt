@@ -111,11 +111,32 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text("Learning History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         records.forEach { record ->
+            var showDeleteConfirmation by remember(record.id) { mutableStateOf(false) }
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column { Text(record.skill, fontWeight = FontWeight.Medium); Text(record.date, style = MaterialTheme.typography.bodySmall) }
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(record.skill, fontWeight = FontWeight.Medium)
+                        Text(record.date, style = MaterialTheme.typography.bodySmall)
+                    }
                     Text("${record.hours}h ${record.minutes}m")
+                    TextButton(onClick = { showDeleteConfirmation = true }) { Text("Delete") }
                 }
+            }
+            if (showDeleteConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirmation = false },
+                    title = { Text("Delete learning record?") },
+                    text = { Text("This learning-time record will be deleted. The change will sync to your account.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            scope.launch { dao.deleteSkillTime(record.id) }
+                            showDeleteConfirmation = false
+                        }) { Text("Delete") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") }
+                    }
+                )
             }
         }
         if (records.isEmpty()) Text("No learning records yet.")
