@@ -164,8 +164,39 @@ object CloudSyncManager {
     /** Merge local and cloud state before publishing; safe for normal startup and manual sync. */
     suspend fun syncOnStart(database: AppDatabase) = sync(database)
 
-    /** Called by the debounced local-data observer. It also reconciles cloud tombstones. */
-    suspend fun uploadLatest(database: AppDatabase) = sync(database)
+    /**
+     * One-way incremental upload for the debounced local-data observer.
+     * It never restores/clears Room tables, so a routine upload cannot overwrite
+     * a user's edit made while Firestore is being read.
+     */
+    suspend fun uploadLatest(database: AppDatabase) = syncMutex.withLock {
+        val user = FirebaseAuth.getInstance().currentUser ?: return@withLock
+        val recordsCollection = userCollection(user.uid, RECORDS)
+        val changesCollection = userCollection(user.uid, CHANGES)
+
+        val localRows = snapshot(database).associateBy { it.key }
+        val localMarkers = database.syncChangeDao().getAll().map {
+            Change(RecordKey(it.tableName, it.recordId), it.deleted, it.changedAt)
+        }
+        val remoteMarkers = changesCollection.get().await().documents.mapNotNull { doc ->
+            val table = doc.getString("table") ?: return@mapNotNull null
+            val id = doc.getString("recordId") ?: return@mapNotNull null
+            val key = RecordKey(table, id)
+            key to Change(key, doc.getBoolean("deleted") ?: false, doc.getLong("changedAt") ?: 0L)
+        }.toMap()
+
+        val winners = localMarkers.filter { local ->
+            val remote = remoteMarkers[local.key]
+            when {
+                remote == null -> true
+                local.changedAt > remote.changedAt -> true
+                local.changedAt < remote.changedAt -> false
+                local.deleted != remote.deleted -> local.deleted
+                else -> true
+            } && (local.deleted || localRows.containsKey(local.key))
+        }
+        publish(recordsCollection, changesCollection, winners.mapNotNull { localRows[it.key] }, winners)
+    }
 
     private suspend fun publish(
         records: CollectionReference,
