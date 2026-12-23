@@ -12,6 +12,12 @@ object BackupManager {
     private const val VERSION = 1
 
     suspend fun export(context: Context, database: AppDatabase, uri: Uri) {
+        val raw = exportJson(database)
+        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(raw) }
+            ?: error("Could not open backup file.")
+    }
+
+    suspend fun exportJson(database: AppDatabase): String {
         val root = JSONObject().put("app", "REVISE").put("version", VERSION)
         val study = JSONArray()
         database.studyTimeDao().backupRows().forEach { study.put(JSONObject().put("date",it.date).put("hours",it.hours).put("minutes",it.minutes)) }
@@ -46,13 +52,16 @@ object BackupManager {
         val selfCare = JSONArray()
         database.selfCareDao().backupRows().forEach { selfCare.put(JSONObject().put("date",it.date).put("activity",it.activity).put("completed",it.completed)) }
         root.put("selfCareRecords", selfCare)
-        context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(root.toString(2)) }
-            ?: error("Could not open backup file.")
+        return root.toString()
     }
 
     suspend fun restore(context: Context, database: AppDatabase, uri: Uri) {
         val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
             ?: error("Could not read backup file.")
+        restoreFromJson(database, raw)
+    }
+
+    suspend fun restoreFromJson(database: AppDatabase, raw: String) {
         val root = JSONObject(raw)
         require(root.optString("app") == "REVISE" && root.optInt("version") == VERSION) { "This is not a supported REVISE backup file." }
         val required = listOf("studyTime","studyTargets","studySubjects","skills","skillRoutines","skillTimes","books","spiritualRecords","selfCareRecords")
