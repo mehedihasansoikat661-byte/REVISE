@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.Flow
 interface IntellectualDao {
  @Query("SELECT * FROM skills ORDER BY name COLLATE NOCASE") fun getSkills(): Flow<List<SkillEntity>>
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun addSkill(skill: SkillEntity)
+ @Query("UPDATE skills SET name=:newName, note=:note WHERE name=:oldName") suspend fun updateSkill(oldName:String,newName:String,note:String)
+ @Query("UPDATE skill_time_records SET skill=:newName WHERE skill=:oldName") suspend fun renameSkillTimeRecords(oldName:String,newName:String)
+ @Query("UPDATE skill_time_targets SET skill=:newName WHERE skill=:oldName") suspend fun renameSkillTimeTargets(oldName:String,newName:String)
+ @Query("UPDATE skill_permanent_targets SET skill=:newName WHERE skill=:oldName") suspend fun renamePermanentSkillTarget(oldName:String,newName:String)
  @Query("DELETE FROM skills WHERE name=:name") suspend fun deleteSkill(name:String)
  @Query("SELECT * FROM skill_routines ORDER BY id DESC") fun getRoutines(): Flow<List<SkillRoutineEntity>>
  @Insert suspend fun addRoutine(item:SkillRoutineEntity)
