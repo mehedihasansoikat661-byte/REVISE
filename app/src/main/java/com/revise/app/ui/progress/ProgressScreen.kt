@@ -623,8 +623,8 @@ private fun SuggestionsDetail(studyExists: Boolean, targetMissed: Boolean, skill
         Text("Suggestions based on your recent activity", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
         suggestions.forEachIndexed { index, text ->
             val title = when {
-                text.contains("পড়াশোনার") || text.contains("পড়ার") -> "Study"
-                text.contains("দক্ষতা") -> "Skills"
+                text.contains("পড়াশোনার") || text.contains("পড়ার") -> "Study Consistency"
+                text.contains("দক্ষতা") -> "Skill Development"
                 text.contains("ইবাদত") -> "Spiritual"
                 text.contains("স্বাস্থ্য") -> "Self-Care"
                 else -> "Keep Going"
