@@ -13,6 +13,12 @@ interface IntellectualDao {
  @Query("DELETE FROM skill_routines WHERE id=:id") suspend fun deleteRoutine(id:Long)
  @Query("SELECT * FROM skill_time_records ORDER BY date DESC,id DESC") fun getSkillTimeRecords():Flow<List<SkillTimeEntity>>
  @Query("SELECT * FROM skill_time_targets ORDER BY targetDate DESC, skill COLLATE NOCASE") fun getSkillTimeTargets():Flow<List<SkillTimeTargetEntity>>
+ @Query("SELECT * FROM skill_permanent_targets ORDER BY skill COLLATE NOCASE") fun getPermanentSkillTargets(): Flow<List<SkillPermanentTargetEntity>>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun savePermanentSkillTarget(target: SkillPermanentTargetEntity)
+ @Query("DELETE FROM skill_permanent_targets WHERE skill=:skill") suspend fun deletePermanentSkillTarget(skill:String)
+ @Query("SELECT * FROM skill_permanent_targets") suspend fun backupPermanentSkillTargets(): List<SkillPermanentTargetEntity>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restorePermanentSkillTargets(rows: List<SkillPermanentTargetEntity>)
+ @Query("DELETE FROM skill_permanent_targets") suspend fun clearPermanentSkillTargets()
  @Query("SELECT * FROM skill_time_targets WHERE targetDate=:date AND skill=:skill") fun getSkillTimeTarget(date:String, skill:String):Flow<SkillTimeTargetEntity?>
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveSkillTimeTarget(target:SkillTimeTargetEntity)
  @Query("DELETE FROM skill_time_targets WHERE targetDate=:date AND skill=:skill") suspend fun deleteSkillTimeTarget(date:String,skill:String)
