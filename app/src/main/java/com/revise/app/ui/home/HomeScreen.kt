@@ -10,7 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -125,7 +125,7 @@ fun HomeScreen(
             GrowthGridCard(
                 title = "Spiritual Growth",
                 description = "Daily Prayers • Quran • Hadith",
-                icon = Icons.Outlined.SelfImprovement,
+                icon = Icons.Outlined.NightsStay,
                 background = Color(0xFFF1E8FA),
                 iconTint = Color(0xFF7950A5),
                 onClick = onSpiritualGrowthClick,
