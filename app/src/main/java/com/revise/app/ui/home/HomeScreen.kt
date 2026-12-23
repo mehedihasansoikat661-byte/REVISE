@@ -241,7 +241,7 @@ private fun GrowthGridCard(
                 .padding(16.dp)
         ) {
             if (usePersonalGrowthBars) {
-                ThreeBarsIcon(color = Color(0xFFA66B19), modifier = Modifier.size(28.dp))
+                ThreeBarsIcon(color = Color(0xFFA66B19), modifier = Modifier.size(30.dp))
             } else {
                 Icon(
                     imageVector = icon,
