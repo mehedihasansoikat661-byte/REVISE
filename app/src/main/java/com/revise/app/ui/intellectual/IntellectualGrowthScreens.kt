@@ -162,7 +162,7 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(13.dp)) {
                         Text(item.name, fontWeight = FontWeight.SemiBold)
                         Text("Target: " + (target?.let { "${it.hours}h ${it.minutes}m" } ?: "Not set"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-                        Text("Actual: ${actualMinutes / 60}h ${actualMinutes % 60}m", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+                        Text("Actual: " + if (actualMinutes == 0) "—" else "${actualMinutes / 60}h ${actualMinutes % 60}m", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
                         TextButton(onClick = { skill = item.name; hours = ""; minutes = ""; message = "" }) { Text("Record Time Spent") }
                     }
                 }
