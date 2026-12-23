@@ -67,7 +67,7 @@ fun ProgressScreen(
     val targets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
     val subjects by studySubjectDao.getAllSubjects().collectAsState(initial = emptyList())
     val skillTimes by intellectualDao.getSkillTimeRecords().collectAsState(initial = emptyList())
-    val skillTargets by intellectualDao.getSkillTimeTargets().collectAsState(initial = emptyList())
+    val skillTargets by intellectualDao.getPermanentSkillTargets().collectAsState(initial = emptyList())
     val routines by intellectualDao.getRoutines().collectAsState(initial = emptyList())
     val books by intellectualDao.getBooks().collectAsState(initial = emptyList())
     val spiritual by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
@@ -129,8 +129,9 @@ fun ProgressScreen(
                 )
                 "Intellectual Growth" -> GrowthChartDetail(
                     title = page, records = skillTimes.groupBy { it.date }.map { (date, rows) -> date to rows.sumOf { it.hours * 60 + it.minutes } },
-                    targetRecords = skillTargets.groupBy { it.targetDate }.mapValues { (_, rows) -> rows.sumOf { it.hours * 60 + it.minutes } },
-                    accent = IntellectualInk, targetAvailable = true
+                    targetRecords = emptyMap(),
+                    accent = IntellectualInk, targetAvailable = skillTargets.isNotEmpty(),
+                    permanentTargetMins = skillTargets.sumOf { it.hours * 60 + it.minutes }
                 )
                 "Spiritual Growth" -> CompletionDetail(
                     spiritual.map { it.date to it.completed }, 9, SpiritualInk,
@@ -211,7 +212,8 @@ private fun GrowthChartDetail(
     records: List<Pair<String, Int>>,
     targetRecords: Map<String, Int>,
     accent: Color,
-    targetAvailable: Boolean
+    targetAvailable: Boolean,
+    permanentTargetMins: Int? = null
 ) {
     var period by remember { mutableStateOf("Weekly") }
     var weekOffset by remember { mutableIntStateOf(0) }
@@ -223,7 +225,7 @@ private fun GrowthChartDetail(
         else -> (0..6).map { today.minusDays((6 - it).toLong()).plusWeeks(weekOffset.toLong()) }
     }
     val values = days.map { date -> records.filter { parseDate(it.first) == date }.sumOf { it.second } }
-    val goals = days.map { date -> targetRecords[date.toString()] }
+    val goals = days.map { date -> targetRecords[date.toString()] ?: permanentTargetMins }
     val index = selectedIndex.coerceIn(0, (days.size - 1).coerceAtLeast(0))
     val actualSelected = values.getOrNull(index) ?: 0
     val goalSelected = goals.getOrNull(index)
@@ -311,7 +313,7 @@ private fun GrowthChartDetail(
                         Text(goalSelected?.let { formatMinutes(it) } ?: "Not set", color = TargetBlue, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (!targetAvailable) Text("Skill-time targets are not stored in the current app data yet, so this chart shows recorded actual time only.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                if (!targetAvailable) Text("Set permanent targets for your skills to compare target time with actual learning time.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
                 Text("Drag across the chart to select a day. Use the week controls to move between weeks.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
             }
         }
