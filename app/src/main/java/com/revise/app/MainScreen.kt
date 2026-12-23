@@ -1,5 +1,6 @@
 package com.revise.app
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,6 +9,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,7 +75,6 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         bottomBar = {
             NavigationBar {
                 val tabs = listOf("Home", "Progress", "Profile", "Settings")
-                val icons = listOf("⌂", "⌂", "●", "⚙")
 
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
@@ -85,7 +90,14 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                             selectedSpiritualFeature = null
                             showSelfCare = false
                         },
-                        icon = { Text(icons[index]) },
+                        icon = {
+                            when (index) {
+                                0 -> Text("⌂")
+                                1 -> ProgressNavigationIcon()
+                                2 -> Icon(Icons.Outlined.AccountCircle, contentDescription = "Profile")
+                                else -> Text("⚙")
+                            }
+                        },
                         label = { Text(title) }
                     )
                 }
@@ -275,5 +287,34 @@ private fun GrowthSectionScreen(
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun ProgressNavigationIcon() {
+    val tint = LocalContentColor.current
+    Canvas(Modifier.size(24.dp)) {
+        val barWidth = size.width * 0.13f
+        val bars = listOf(0.38f, 0.62f, 0.82f)
+        bars.forEachIndexed { index, height ->
+            val left = size.width * (0.12f + index * 0.25f)
+            drawRoundRect(
+                color = tint,
+                topLeft = Offset(left, size.height * (1f - height)),
+                size = Size(barWidth, size.height * height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+            )
+        }
+        val points = listOf(
+            Offset(size.width * 0.10f, size.height * 0.72f),
+            Offset(size.width * 0.43f, size.height * 0.54f),
+            Offset(size.width * 0.68f, size.height * 0.34f),
+            Offset(size.width * 0.91f, size.height * 0.12f)
+        )
+        points.zipWithNext().forEach { (start, end) ->
+            drawLine(tint, start, end, strokeWidth = size.width * 0.075f, cap = StrokeCap.Round)
+        }
+        points.forEach { point -> drawCircle(tint, radius = size.width * 0.055f, center = point) }
     }
 }
