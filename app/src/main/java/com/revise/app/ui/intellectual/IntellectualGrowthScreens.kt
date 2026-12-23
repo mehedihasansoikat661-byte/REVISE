@@ -130,46 +130,66 @@ fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val skills by dao.getSkills().collectAsState(initial = emptyList())
     val records by dao.getSkillTimeRecords().collectAsState(initial = emptyList())
+    val targets by dao.getPermanentSkillTargets().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     var skill by remember { mutableStateOf("") }
     var hours by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    var expanded by remember { mutableStateOf(false) }
-    var newSkill by remember { mutableStateOf("") }
     val validDate = try { LocalDate.parse(date); true } catch (_: DateTimeParseException) { false }
     val h = hours.toIntOrNull()
     val m = minutes.toIntOrNull()
     val validTime = h != null && m != null && h >= 0 && m in 0..59 && (h > 0 || m > 0)
+
     IntellectualPage("Skill Time Tracker", onBack) {
-        Text("Enter your learning time manually.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(newSkill, { newSkill = it }, label = { Text("Add a new skill") }, modifier = Modifier.weight(1f), singleLine = true)
-            OutlinedButton(onClick = { scope.launch { val value = newSkill.trim(); if (value.isNotEmpty()) { dao.addSkill(SkillEntity(value)); skill = value; newSkill = "" } } }, enabled = newSkill.trim().isNotEmpty()) { Text("Add") }
-        }
-        OutlinedTextField(date, { date = it }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Record actual time spent and compare it with each permanent target.")
+        OutlinedTextField(date, { date = it; message = "" }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        if (!validDate) Text("Enter a valid date in YYYY-MM-DD format.", color = MaterialTheme.colorScheme.error)
+
+        Text("My Skills", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
         if (skills.isEmpty()) {
-            OutlinedTextField(skill, { skill = it }, label = { Text("Skill name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Text("Add a skill first in Add a Skill.")
         } else {
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-                OutlinedTextField(skill, { }, readOnly = true, label = { Text("Select skill") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
-                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    skills.forEach { item -> DropdownMenuItem(text = { Text(item.name) }, onClick = { skill = item.name; expanded = false }) }
+            skills.forEach { item ->
+                val target = targets.firstOrNull { it.skill == item.name }
+                val actualMinutes = records.filter { it.date == date && it.skill == item.name }.sumOf { it.hours * 60 + it.minutes }
+                Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                        Text(item.name, fontWeight = FontWeight.SemiBold)
+                        Text("Target: " + (target?.let { "${it.hours}h ${it.minutes}m" } ?: "Not set"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                        Text("Actual: ${actualMinutes / 60}h ${actualMinutes % 60}m", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+                        TextButton(onClick = { skill = item.name; hours = ""; minutes = ""; message = "" }) { Text("Record Time Spent") }
+                    }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(hours, { hours = it.filter(Char::isDigit).take(3) }, label = { Text("Hours") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-            OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(2) }, label = { Text("Minutes") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+
+        if (skill.isNotBlank()) {
+            Text("Record Time Spent — $skill", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(hours, { hours = it.filter(Char::isDigit).take(3) }, label = { Text("Hours") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(2) }, label = { Text("Minutes") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+            }
+            Button(
+                onClick = {
+                    scope.launch {
+                        dao.addSkillTime(SkillTimeEntity(date = date, skill = skill, hours = h!!, minutes = m!!))
+                        message = "Learning time saved."
+                        hours = ""
+                        minutes = ""
+                    }
+                },
+                enabled = validDate && validTime && skills.any { it.name == skill },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Save Learning Time") }
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         }
-        Button(onClick = { scope.launch { dao.addSkillTime(SkillTimeEntity(date = date, skill = skill.trim(), hours = h!!, minutes = m!!)); message = "Learning time saved."; hours = ""; minutes = "" } }, enabled = validDate && validTime && skill.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Save Learning Time") }
-        if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
+
         Spacer(Modifier.height(16.dp))
         Text("Learning History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         records.forEach { record ->
