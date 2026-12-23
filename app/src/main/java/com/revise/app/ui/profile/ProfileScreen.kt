@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.revise.app.ui.DeveloperCredit
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -156,20 +157,7 @@ fun ProfileScreen() {
                 Spacer(Modifier.height(5.dp))
                 Text("Personal Growth & Life Management App", fontSize = 12.sp, color = Color.Gray)
                 Spacer(Modifier.height(12.dp))
-                Text("Developed by", fontSize = 12.sp, color = Color.Gray)
-                Text(
-                    "MD. Mehedi Hasan Ibna Mahbub",
-                    modifier = Modifier.clickable {
-                        val facebookIntent = Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://www.facebook.com/mehedihasan.297")
-                        )
-                        context.startActivity(facebookIntent)
-                    },
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF1877F2)
-                )
+                DeveloperCredit()
             }
         }
     }
