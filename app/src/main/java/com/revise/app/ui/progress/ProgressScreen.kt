@@ -7,6 +7,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -47,7 +55,7 @@ private data class HistoryEntry(
 private data class DashboardTile(
     val title: String,
     val subtitle: String,
-    val icon: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val background: Color,
     val foreground: Color
 )
@@ -136,12 +144,12 @@ fun ProgressScreen(
     val consistency = (activeDays.toFloat() / rangeDays.toFloat()).coerceIn(0f, 1f)
 
     val tiles = listOf(
-        DashboardTile("Overall Progress", "Growth overview", "📈", OverallBg, OverallInk),
-        DashboardTile("Personal Growth", "Study performance", "🎓", PersonalBg, PersonalInk),
-        DashboardTile("Intellectual Growth", "Skill performance", "🧠", IntellectualBg, IntellectualInk),
-        DashboardTile("Spiritual Growth", "Daily activities", "🌙", SpiritualBg, SpiritualInk),
-        DashboardTile("Self-Care", "Habit performance", "💚", SelfCareBg, SelfCareInk),
-        DashboardTile("Improvement Suggestions", "Personal guidance", "💡", SuggestionsBg, SuggestionsInk)
+        
+        DashboardTile("Personal Growth", "Target vs Actual", Icons.Outlined.BarChart, PersonalBg, PersonalInk),
+        DashboardTile("Intellectual Growth", "Target vs Actual", Icons.Outlined.Psychology, IntellectualBg, IntellectualInk),
+        DashboardTile("Spiritual Growth", "Completed / Total", Icons.Outlined.SelfImprovement, SpiritualBg, SpiritualInk),
+        DashboardTile("Self-Care", "Completed / Total", Icons.Outlined.FavoriteBorder, SelfCareBg, SelfCareInk),
+        
     )
 
     Column(
@@ -184,7 +192,7 @@ fun ProgressScreen(
                     modifier = Modifier.fillMaxWidth().padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("🗓️", fontSize = 26.sp)
+                    Icon(Icons.Outlined.History, contentDescription = "Activity History", tint = HistoryInk, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Activity History", color = HistoryInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -304,7 +312,7 @@ private fun DashboardGridCard(tile: DashboardTile, modifier: Modifier = Modifier
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Text(tile.icon, fontSize = 27.sp)
+            Icon(tile.icon, contentDescription = tile.title, tint = tile.foreground, modifier = Modifier.size(28.dp))
             Spacer(Modifier.height(12.dp))
             Text(tile.title, color = tile.foreground, fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
             Text(tile.subtitle, color = tile.foreground, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
