@@ -3,7 +3,7 @@ package com.revise.app.ui.home
 import android.content.Context
 import java.time.Duration
 
-data class MotivationItem(val id: String, val category: String, val message: String, val reference: String = "")
+data class DailyMotivationItem(val id: String, val category: String, val message: String, val reference: String = "")
 
 object MotivationLibrary {
     private const val PREFS = "revise_daily_motivation"
@@ -123,28 +123,28 @@ object MotivationLibrary {
         "তোমরা আল্লাহর অনুগ্রহের কথা স্মরণ করো।" to "সূরা আল-বাকারা ২:২৩১"
     )
 
-    val all: List<MotivationItem> = buildList {
+    val all: List<DailyMotivationItem> = buildList {
         english.forEachIndexed { i, lead ->
             englishEndings.forEachIndexed { j, ending ->
-                add(MotivationItem("EN_${i}_${j}", "ENGLISH QUOTE", "$lead, $ending"))
+                add(DailyMotivationItem("EN_${i}_${j}", "ENGLISH QUOTE", "$lead, $ending"))
             }
         }
         bengali.forEachIndexed { i, lead ->
             bengaliEndings.forEachIndexed { j, ending ->
-                add(MotivationItem("BN_${i}_${j}", "BENGALI QUOTE", "$lead — $ending"))
+                add(DailyMotivationItem("BN_${i}_${j}", "BENGALI QUOTE", "$lead — $ending"))
             }
         }
         tips.forEachIndexed { i, lead ->
             tipEndings.forEachIndexed { j, ending ->
-                add(MotivationItem("TIP_${i}_${j}", "MOTIVATIONAL TIP", "$lead, $ending"))
+                add(DailyMotivationItem("TIP_${i}_${j}", "MOTIVATIONAL TIP", "$lead, $ending"))
             }
         }
         verses.forEachIndexed { index, verse ->
-            add(MotivationItem("QURAN_${index}", "QURANIC VERSE", verse.first, verse.second))
+            add(DailyMotivationItem("QURAN_${index}", "QURANIC VERSE", verse.first, verse.second))
         }
     }
 
-    fun next(context: Context): MotivationItem {
+    fun next(context: Context): DailyMotivationItem {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val cutoff = now - Duration.ofDays(RETENTION_DAYS).toMillis()
