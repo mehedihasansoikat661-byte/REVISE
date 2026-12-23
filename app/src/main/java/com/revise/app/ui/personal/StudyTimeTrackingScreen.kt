@@ -157,6 +157,8 @@ fun StudyTimeTrackingScreen(
                                 DropdownMenuItem(text = { Text("Edit") }, onClick = {
                                     menuExpanded = false
                                     selectedDate = record.date
+                                    hours = record.hours.toString()
+                                    minutes = record.minutes.toString()
                                     message = "Edit the time above, then tap Save Study Time."
                                 })
                                 DropdownMenuItem(text = { Text("Delete") }, onClick = {
