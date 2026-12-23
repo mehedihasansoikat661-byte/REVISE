@@ -217,6 +217,8 @@ fun StudyTimeTargetScreen(
                                 DropdownMenuItem(text = { Text("Edit") }, onClick = {
                                     menuExpanded = false
                                     targetDate = target.targetDate
+                                    hours = target.hours.toString()
+                                    minutes = target.minutes.toString()
                                     message = "Edit the target above, then tap Save Study Target."
                                 })
                                 DropdownMenuItem(text = { Text("Delete") }, onClick = {
