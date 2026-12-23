@@ -1,6 +1,7 @@
 
 package com.revise.app.ui.home
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,6 +17,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -106,7 +110,8 @@ fun HomeScreen(
                 description = "Study Routine • Study Time • Study Time Target",
                 icon = Icons.Outlined.TrendingUp,
                 onClick = onPersonalGrowthClick,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                usePersonalGrowthBars = true
             )
             GrowthGridCard(
                 title = "Intellectual Growth",
@@ -219,7 +224,8 @@ private fun GrowthGridCard(
     description: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    usePersonalGrowthBars: Boolean = false
 ) {
     Card(
         modifier = modifier
@@ -234,12 +240,16 @@ private fun GrowthGridCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = IconBlue,
-                modifier = Modifier.size(28.dp)
-            )
+            if (usePersonalGrowthBars) {
+                ThreeBarsIcon(color = Color(0xFFA66B19), modifier = Modifier.size(28.dp))
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = IconBlue,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
             Spacer(Modifier.height(14.dp))
             Text(
                 title,
@@ -253,6 +263,24 @@ private fun GrowthGridCard(
                 fontSize = 12.sp,
                 color = Color(0xFF778096),
                 lineHeight = 17.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThreeBarsIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val width = size.width * .19f
+        val gap = size.width * .13f
+        val heights = listOf(.42f, .68f, .94f)
+        heights.forEachIndexed { index, height ->
+            val left = index * (width + gap)
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(left, size.height * (1f - height)),
+                size = Size(width, size.height * height),
+                cornerRadius = CornerRadius(width / 3f)
             )
         }
     }
