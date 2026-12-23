@@ -345,7 +345,7 @@ private fun ChartPlot(
                         if (kotlin.math.abs(totalX) > kotlin.math.abs(totalY) && kotlin.math.abs(totalX) > 70f) {
                             onWeekSwipe(if (totalX < 0f) 1 else -1)
                         } else {
-                            onSelect(indexAt(lastX, size.width))
+                            onSelect(indexAt(lastX, size.width.toFloat()))
                         }
                     },
                     onDrag = { change, amount ->
@@ -357,7 +357,7 @@ private fun ChartPlot(
                 )
             }
             .pointerInput(actual.size) {
-                detectTapGestures { tap -> onSelect(indexAt(tap.x, size.width)) }
+                detectTapGestures { tap -> onSelect(indexAt(tap.x, size.width.toFloat())) }
             }
     ) {
         val left = 8.dp.toPx()
