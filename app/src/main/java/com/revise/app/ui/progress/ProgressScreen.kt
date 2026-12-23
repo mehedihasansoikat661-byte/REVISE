@@ -11,7 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -151,7 +151,7 @@ fun ProgressScreen(
         
         DashboardTile("Personal Growth", "Target vs Actual", Icons.Outlined.BarChart, PersonalBg, PersonalInk),
         DashboardTile("Intellectual Growth", "Target vs Actual", Icons.Outlined.Psychology, IntellectualBg, IntellectualInk),
-        DashboardTile("Spiritual Growth", "Completed / Total", Icons.Outlined.SelfImprovement, SpiritualBg, SpiritualInk),
+        DashboardTile("Spiritual Growth", "Completed / Total", Icons.Outlined.NightsStay, SpiritualBg, SpiritualInk),
         DashboardTile("Self-Care", "Completed / Total", Icons.Outlined.FavoriteBorder, SelfCareBg, SelfCareInk),
         
     )
