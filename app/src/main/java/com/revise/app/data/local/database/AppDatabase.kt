@@ -93,6 +93,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "INSERT INTO sync_changes(tableName, recordId, deleted, changedAt) VALUES('$syncTable', $recordKey, $deleted, $now) ON CONFLICT(tableName, recordId) DO UPDATE SET deleted=$deleted, changedAt=MAX($now, sync_changes.changedAt + 1);"
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS sync_${table}_insert AFTER INSERT ON $table BEGIN ${upsert(0, newKey)} END")
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS sync_${table}_update AFTER UPDATE ON $table BEGIN ${upsert(0, newKey)} END")
+                db.execSQL("CREATE TRIGGER IF NOT EXISTS sync_${table}_update_key AFTER UPDATE ON $table WHEN $oldKey != $newKey BEGIN ${upsert(1, oldKey)} END")
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS sync_${table}_delete AFTER DELETE ON $table BEGIN ${upsert(1, oldKey)} END")
                 db.execSQL("INSERT OR IGNORE INTO sync_changes(tableName, recordId, deleted, changedAt) SELECT '$syncTable', $key, 0, 0 FROM $table")
             }
