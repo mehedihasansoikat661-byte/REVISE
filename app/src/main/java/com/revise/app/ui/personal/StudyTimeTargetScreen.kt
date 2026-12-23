@@ -28,6 +28,7 @@ fun StudyTimeTargetScreen(
     var hours by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val selectedTarget by targetDao.getTargetByDate(targetDate).collectAsState(initial = null)
@@ -201,11 +202,29 @@ fun StudyTimeTargetScreen(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(target.targetDate, fontWeight = FontWeight.Medium)
-                        Text("${target.hours}h ${target.minutes}m")
+                        Column(Modifier.weight(1f)) {
+                            Text(target.targetDate, fontWeight = FontWeight.Medium)
+                            Text("${target.hours}h ${target.minutes}m")
+                        }
+                        TextButton(onClick = { targetDate = target.targetDate }) { Text("Edit") }
+                        TextButton(onClick = { pendingDelete = target.targetDate }) { Text("Delete") }
                     }
                 }
             }
         }
+    }
+    pendingDelete?.let { date ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete study target?") },
+            text = { Text("This will permanently delete the study target saved for $date.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch { targetDao.deleteTarget(date); if (targetDate == date) { hours = ""; minutes = "" }; message = "Study target deleted." }
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } }
+        )
     }
 }
