@@ -67,6 +67,7 @@ fun ProgressScreen(
     val targets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
     val subjects by studySubjectDao.getAllSubjects().collectAsState(initial = emptyList())
     val skillTimes by intellectualDao.getSkillTimeRecords().collectAsState(initial = emptyList())
+    val skillTargets by intellectualDao.getSkillTimeTargets().collectAsState(initial = emptyList())
     val routines by intellectualDao.getRoutines().collectAsState(initial = emptyList())
     val books by intellectualDao.getBooks().collectAsState(initial = emptyList())
     val spiritual by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
@@ -128,7 +129,8 @@ fun ProgressScreen(
                 )
                 "Intellectual Growth" -> GrowthChartDetail(
                     title = page, records = skillTimes.groupBy { it.date }.map { (date, rows) -> date to rows.sumOf { it.hours * 60 + it.minutes } },
-                    targetRecords = emptyMap(), accent = IntellectualInk, targetAvailable = false
+                    targetRecords = skillTargets.groupBy { it.targetDate }.mapValues { (_, rows) -> rows.sumOf { it.hours * 60 + it.minutes } },
+                    accent = IntellectualInk, targetAvailable = true
                 )
                 "Spiritual Growth" -> CompletionDetail(
                     spiritual.map { it.date to it.completed }, 9, SpiritualInk,
