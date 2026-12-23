@@ -8,10 +8,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -48,8 +48,7 @@ fun HomeScreen(
     onPersonalGrowthClick: () -> Unit,
     onIntellectualGrowthClick: () -> Unit,
     onSpiritualGrowthClick: () -> Unit,
-    onSelfCareClick: () -> Unit,
-    onOverallProgressClick: () -> Unit
+    onSelfCareClick: () -> Unit
 ) {
     val today = LocalDate.now()
     val motivation = remember { dailyMotivations.random() }
@@ -85,12 +84,8 @@ fun HomeScreen(
 
         DailyMotivationCard(motivation)
 
-        YearProgressCard(
-            today.year, elapsedDays, remainingDays, totalDays, progress
-        )
-
         Text(
-            "Today's Activity",
+            "Quick Access",
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             color = Navy,
@@ -104,7 +99,9 @@ fun HomeScreen(
             GrowthGridCard(
                 title = "Personal Growth",
                 description = "Study Routine • Study Time • Study Time Target",
-                icon = Icons.Outlined.TrendingUp,
+                icon = Icons.Outlined.BarChart,
+                background = Color(0xFFFFF1DC),
+                iconTint = Color(0xFFA66B19),
                 onClick = onPersonalGrowthClick,
                 modifier = Modifier.weight(1f)
             )
@@ -112,6 +109,8 @@ fun HomeScreen(
                 title = "Intellectual Growth",
                 description = "Skill Learning • Skill Development • Reading Books",
                 icon = Icons.Outlined.Psychology,
+                background = Color(0xFFE4F5EA),
+                iconTint = Color(0xFF26734B),
                 onClick = onIntellectualGrowthClick,
                 modifier = Modifier.weight(1f)
             )
@@ -126,22 +125,23 @@ fun HomeScreen(
             GrowthGridCard(
                 title = "Spiritual Growth",
                 description = "Daily Prayers • Quran • Hadith",
-                icon = Icons.Outlined.FavoriteBorder,
+                icon = Icons.Outlined.SelfImprovement,
+                background = Color(0xFFF1E8FA),
+                iconTint = Color(0xFF7950A5),
                 onClick = onSpiritualGrowthClick,
                 modifier = Modifier.weight(1f)
             )
             GrowthGridCard(
                 title = "Self-Care",
                 description = "Sleep • Water • Exercise • Self-Control",
-                icon = Icons.Outlined.AutoAwesome,
+                icon = Icons.Outlined.FavoriteBorder,
+                background = Color(0xFFE0F3F4),
+                iconTint = Color(0xFF24777A),
                 onClick = onSelfCareClick,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        Spacer(Modifier.height(14.dp))
-
-        DashboardCard("Overall Progress", "Track your personal growth journey.", onOverallProgressClick)
     }
 }
 
@@ -218,6 +218,8 @@ private fun GrowthGridCard(
     title: String,
     description: String,
     icon: ImageVector,
+    background: Color,
+    iconTint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -226,7 +228,7 @@ private fun GrowthGridCard(
             .heightIn(min = 168.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = TileBackground),
+        colors = CardDefaults.cardColors(containerColor = background),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -237,7 +239,7 @@ private fun GrowthGridCard(
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = IconBlue,
+                tint = iconTint,
                 modifier = Modifier.size(28.dp)
             )
             Spacer(Modifier.height(14.dp))
