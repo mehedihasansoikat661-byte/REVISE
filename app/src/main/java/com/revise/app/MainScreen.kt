@@ -30,7 +30,6 @@ import com.revise.app.ui.progress.ProgressScreen
 import com.revise.app.ui.profile.ProfileScreen
 import com.revise.app.ui.settings.SettingsScreen
 import com.google.firebase.auth.FirebaseAuth
-import com.revise.app.data.remote.CloudSyncManager
 
 private val Navy = Color(0xFF101A35)
 private val Gold = Color(0xFFD6B45C)
@@ -50,23 +49,6 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var signedInUser by remember { mutableStateOf(auth.currentUser) }
-
-    LaunchedEffect(signedInUser?.uid) {
-        val uid = signedInUser?.uid
-        val prefs = context.getSharedPreferences("revise_settings", 0)
-        if (uid != null && prefs.getBoolean("cloud_auto_sync", false)) {
-            database.invalidationTracker.createFlow(
-                "study_time_records", "study_targets", "study_subjects", "skills",
-                "skill_routines", "skill_time_records", "skill_time_targets",
-                "skill_permanent_targets", "books", "spiritual_records", "self_care_records",
-                emitInitialState = false
-            ).collect {
-                if (prefs.getBoolean("cloud_auto_sync", false) && auth.currentUser?.uid == uid) {
-                    try { CloudSyncManager.syncNow(uid, database) } catch (_: Exception) { }
-                }
-            }
-        }
-    }
 
     DisposableEffect(auth) {
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
