@@ -277,10 +277,21 @@ fun ProgressScreen(
                     DetailMetric("Target Hours", formatMinutes(studyTargetMinutes))
                     DetailMetric("Actual Hours", formatMinutes(studyMinutes))
                     DetailMetric("Targets Achieved", "${targetMet} / ${rangedTargets.size}")
-                    LineChartCard("Study — Target vs Actual", chartDates.map { date ->
-                        ChartPoint(dateLabel(date), rangedStudy.filter { it.date == date }.sumOf { it.hours * 60 + it.minutes } / 60f,
-                            rangedTargets.firstOrNull { it.targetDate == date }?.let { it.hours + it.minutes / 60f })
-                    }, "Actual", "Target", PersonalInk)
+                    LineChartCard(
+                        "Study — Target vs Actual",
+                        chartDates.map { date ->
+                            ChartPoint(
+                                dateLabel(date),
+                                rangedStudy.filter { it.date == date }.sumOf { it.hours * 60 + it.minutes } / 60f,
+                                rangedTargets.firstOrNull { it.targetDate == date }?.let { it.hours + it.minutes / 60f }
+                            )
+                        },
+                        "Actual", "Target",
+                        actualColor = Color(0xFF3456A5),
+                        targetColor = Color(0xFFD6A04B),
+                        cardBackground = PersonalBg,
+                        titleColor = PersonalInk
+                    )
                     Text("Study subject list: ${subjects.size}", color = Navy, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
                     SuggestionCard("Study", studySuggestion(rangedStudy.isNotEmpty(), rangedTargets.isNotEmpty(), targetMet, rangedTargets.size), PersonalBg, PersonalInk)
                 }
@@ -289,24 +300,32 @@ fun ProgressScreen(
                     DetailMetric("Skill Sessions", rangedSkillTimes.size.toString())
                     DetailMetric("Completed Routines", "$completedRoutines / ${routines.size}")
                     DetailMetric("Books Completed", "$completedBooks / ${books.size}")
-                    LineChartCard("Skills — Actual Learning Time", chartDates.map { date ->
-                        ChartPoint(dateLabel(date), rangedSkillTimes.filter { it.date == date }.sumOf { it.hours * 60 + it.minutes } / 60f)
-                    }, "Actual", null, IntellectualInk,
-                        "Skill time targets are not currently saved in the app, so no target line is invented.")
+                    LineChartCard(
+                        "Skills — Actual Learning Time",
+                        chartDates.map { date ->
+                            ChartPoint(dateLabel(date), rangedSkillTimes.filter { it.date == date }.sumOf { it.hours * 60 + it.minutes } / 60f)
+                        },
+                        "Actual", null,
+                        actualColor = IntellectualInk,
+                        targetColor = Color(0xFF8CBF9D),
+                        cardBackground = IntellectualBg,
+                        titleColor = IntellectualInk,
+                        note = "Skill time targets are not currently saved, so the Target line is not plotted."
+                    )
                     SuggestionCard("Skills", skillsSuggestion(rangedSkillTimes.isNotEmpty(), skillMinutes, completedRoutines, routines.size), IntellectualBg, IntellectualInk)
                 }
                 "Spiritual Growth" -> {
                     DetailMetric("Completed Activities", "$spiritualDone / ${rangedSpiritual.size}")
                     BarChartCard("Spiritual — Completed / Total", chartDates.map { date ->
                         ChartPoint(dateLabel(date), rangedSpiritual.count { it.date == date && it.completed }.toFloat(), 9f)
-                    }, SpiritualInk)
+                    }, SpiritualInk, SpiritualBg, Color(0xFFD8C7EA))
                     SuggestionCard("Spiritual", spiritualSuggestion(rangedSpiritual.isNotEmpty(), spiritualPercent), SpiritualBg, SpiritualInk)
                 }
                 "Self-Care" -> {
                     DetailMetric("Completed Habits", "$selfCareDone / ${rangedSelfCare.size}")
                     BarChartCard("Self-care — Completed / Total", chartDates.map { date ->
                         ChartPoint(dateLabel(date), rangedSelfCare.count { it.date == date && it.completed }.toFloat(), 6f)
-                    }, SelfCareInk)
+                    }, SelfCareInk, SelfCareBg, Color(0xFFB7DCDD))
                     SuggestionCard("Self-care", selfCareSuggestion(rangedSelfCare.isNotEmpty(), selfCarePercent), SelfCareBg, SelfCareInk)
                 }
                 "Improvement Suggestions" -> {
@@ -398,66 +417,116 @@ private fun SuggestionCard(title: String, message: String, background: Color = C
 }
 
 @Composable
-private fun LineChartCard(title: String, points: List<ChartPoint>, actualLabel: String, targetLabel: String?,
-    accent: Color, note: String? = null) {
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+private fun LineChartCard(
+    title: String,
+    points: List<ChartPoint>,
+    actualLabel: String,
+    targetLabel: String?,
+    actualColor: Color,
+    targetColor: Color,
+    cardBackground: Color,
+    titleColor: Color,
+    note: String? = null
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                LegendDot(actualLabel, accent)
-                if (targetLabel != null && points.any { it.target != null }) LegendDot(targetLabel, Color(0xFF64748B))
+            Text(title, color = titleColor, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(top = 10.dp, bottom = 8.dp)
+            ) {
+                if (targetLabel != null) LegendDot(targetLabel, targetColor)
+                LegendDot(actualLabel, actualColor)
             }
             if (points.none { it.actual > 0f } && points.none { (it.target ?: 0f) > 0f }) {
-                Text("No records for this period yet.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 28.dp))
+                Text(
+                    "No records for this period yet.",
+                    color = titleColor.copy(alpha = 0.75f),
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(vertical = 28.dp)
+                )
             } else {
                 Canvas(Modifier.fillMaxWidth().height(170.dp)) {
                     val left = 8.dp.toPx()
                     val right = size.width - 8.dp.toPx()
                     val top = 12.dp.toPx()
                     val bottom = size.height - 12.dp.toPx()
-                    val maxValue = (points.maxOfOrNull { maxOf(it.actual, it.target ?: 0f) } ?: 1f).coerceAtLeast(1f) * 1.15f
+                    val maxValue = (points.maxOfOrNull { maxOf(it.actual, it.target ?: 0f) } ?: 1f)
+                        .coerceAtLeast(1f) * 1.15f
                     repeat(4) { index ->
                         val y = top + (bottom - top) * index / 3f
-                        drawLine(Color(0xFFE8EBF1), androidx.compose.ui.geometry.Offset(left, y),
-                            androidx.compose.ui.geometry.Offset(right, y), 1.dp.toPx())
+                        drawLine(
+                            Color(0x66FFFFFF),
+                            androidx.compose.ui.geometry.Offset(left, y),
+                            androidx.compose.ui.geometry.Offset(right, y),
+                            1.dp.toPx()
+                        )
                     }
-                    fun series(values: List<Float?>, color: Color) {
+                    fun drawSeries(values: List<Float?>, color: Color) {
                         val valid = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
                         valid.forEachIndexed { position, pair ->
-                            val x = if (points.size <= 1) (left + right) / 2f else left + (right - left) * pair.first / (points.size - 1).toFloat()
+                            val x = if (points.size <= 1) (left + right) / 2f
+                                else left + (right - left) * pair.first / (points.size - 1).toFloat()
                             val y = bottom - (pair.second / maxValue) * (bottom - top)
                             drawCircle(color, 3.5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
                             if (position > 0) {
                                 val previous = valid[position - 1]
-                                val px = if (points.size <= 1) (left + right) / 2f else left + (right - left) * previous.first / (points.size - 1).toFloat()
+                                val px = if (points.size <= 1) (left + right) / 2f
+                                    else left + (right - left) * previous.first / (points.size - 1).toFloat()
                                 val py = bottom - (previous.second / maxValue) * (bottom - top)
-                                drawLine(color, androidx.compose.ui.geometry.Offset(px, py), androidx.compose.ui.geometry.Offset(x, y), 2.5.dp.toPx())
+                                drawLine(
+                                    color,
+                                    androidx.compose.ui.geometry.Offset(px, py),
+                                    androidx.compose.ui.geometry.Offset(x, y),
+                                    2.5.dp.toPx()
+                                )
                             }
                         }
                     }
-                    series(points.map { it.target }, Color(0xFF64748B))
-                    series(points.map { it.actual }, accent)
+                    drawSeries(points.map { it.target }, targetColor)
+                    drawSeries(points.map { it.actual }, actualColor)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(points.firstOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
-                    if (points.size > 2) Text(points[points.size / 2].label, color = Color.Gray, fontSize = 10.sp)
-                    Text(points.lastOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
+                    Text(points.firstOrNull()?.label.orEmpty(), color = titleColor, fontSize = 10.sp)
+                    if (points.size > 2) Text(points[points.size / 2].label, color = titleColor, fontSize = 10.sp)
+                    Text(points.lastOrNull()?.label.orEmpty(), color = titleColor, fontSize = 10.sp)
                 }
             }
-            if (note != null) Text(note, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+            if (note != null) {
+                Text(note, color = titleColor.copy(alpha = 0.8f), fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun BarChartCard(title: String, points: List<ChartPoint>, accent: Color) {
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+private fun BarChartCard(
+    title: String,
+    points: List<ChartPoint>,
+    accent: Color,
+    cardBackground: Color,
+    totalColor: Color
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, color = Navy, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(title, color = accent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             if (points.none { it.actual > 0f }) {
-                Text("No completed activities recorded for this period.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 28.dp))
+                Text(
+                    "No completed activities recorded for this period.",
+                    color = accent.copy(alpha = 0.8f),
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(vertical = 28.dp)
+                )
             } else {
                 Canvas(Modifier.fillMaxWidth().height(170.dp).padding(top = 12.dp)) {
                     val count = points.size.coerceAtLeast(1)
@@ -469,21 +538,29 @@ private fun BarChartCard(title: String, points: List<ChartPoint>, accent: Color)
                         val totalHeight = size.height * 0.82f
                         val totalBar = totalHeight * ((point.target ?: 0f) / maxValue)
                         val completedBar = totalHeight * (point.actual / maxValue)
-                        drawRoundRect(Color(0xFFE8EBF1), androidx.compose.ui.geometry.Offset(x, size.height - totalBar),
-                            androidx.compose.ui.geometry.Size(barWidth, totalBar), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
-                        drawRoundRect(accent, androidx.compose.ui.geometry.Offset(x, size.height - completedBar),
-                            androidx.compose.ui.geometry.Size(barWidth, completedBar), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                        drawRoundRect(
+                            totalColor,
+                            androidx.compose.ui.geometry.Offset(x, size.height - totalBar),
+                            androidx.compose.ui.geometry.Size(barWidth, totalBar),
+                            androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+                        )
+                        drawRoundRect(
+                            accent,
+                            androidx.compose.ui.geometry.Offset(x, size.height - completedBar),
+                            androidx.compose.ui.geometry.Size(barWidth, completedBar),
+                            androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+                        )
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(points.firstOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
-                    if (points.size > 2) Text(points[points.size / 2].label, color = Color.Gray, fontSize = 10.sp)
-                    Text(points.lastOrNull()?.label.orEmpty(), color = Color.Gray, fontSize = 10.sp)
+                    Text(points.firstOrNull()?.label.orEmpty(), color = accent, fontSize = 10.sp)
+                    if (points.size > 2) Text(points[points.size / 2].label, color = accent, fontSize = 10.sp)
+                    Text(points.lastOrNull()?.label.orEmpty(), color = accent, fontSize = 10.sp)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 8.dp)) {
                 LegendDot("Completed", accent)
-                LegendDot("Total", Color(0xFFB9C2D0))
+                LegendDot("Total", totalColor)
             }
         }
     }
