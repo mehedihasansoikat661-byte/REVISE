@@ -192,11 +192,6 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                             onSelfCareClick = {
                                 selectedGrowth = null
                                 showSelfCare = true
-                            },
-                            onOverallProgressClick = {
-                                selectedGrowth = null
-                                showSelfCare = false
-                                selectedTab = 1
                             }
                         )
                         1 -> ProgressScreen(
