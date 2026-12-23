@@ -227,22 +227,29 @@ private fun ThreeBarsIcon(color: Color, modifier: Modifier = Modifier) {
 @Composable
 private fun CrescentStarIcon(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val moon = Path().apply {
-            moveTo(size.width * .68f, size.height * .10f)
-            cubicTo(size.width * .25f, size.height * .10f, size.width * .10f, size.height * .78f, size.width * .52f, size.height * .90f)
-            cubicTo(size.width * .73f, size.height * .95f, size.width * .91f, size.height * .77f, size.width * .92f, size.height * .56f)
-            cubicTo(size.width * .78f, size.height * .73f, size.width * .55f, size.height * .65f, size.width * .48f, size.height * .45f)
-            cubicTo(size.width * .42f, size.height * .28f, size.width * .53f, size.height * .13f, size.width * .68f, size.height * .10f)
+        // Open crescent outline, with a distinct four-point sparkle at the upper right.
+        val crescent = Path().apply {
+            moveTo(size.width * .66f, size.height * .10f)
+            cubicTo(size.width * .30f, size.height * .10f, size.width * .10f, size.height * .38f, size.width * .18f, size.height * .65f)
+            cubicTo(size.width * .26f, size.height * .91f, size.width * .57f, size.height * .98f, size.width * .78f, size.height * .81f)
+            cubicTo(size.width * .49f, size.height * .88f, size.width * .27f, size.height * .67f, size.width * .29f, size.height * .43f)
+            cubicTo(size.width * .31f, size.height * .24f, size.width * .45f, size.height * .13f, size.width * .66f, size.height * .10f)
         }
-        drawPath(moon, color, style = Stroke(width = size.width * .085f, cap = StrokeCap.Round))
-        val cx = size.width * .80f
-        val cy = size.height * .18f
-        drawLine(color, Offset(cx, cy - size.height * .10f), Offset(cx, cy + size.height * .10f), size.width * .07f, cap = StrokeCap.Round)
-        drawLine(color, Offset(cx - size.width * .09f, cy), Offset(cx + size.width * .09f, cy), size.width * .07f, cap = StrokeCap.Round)
+        drawPath(crescent, color, style = Stroke(width = size.width * .085f, cap = StrokeCap.Round))
+        val sparkle = Path().apply {
+            moveTo(size.width * .83f, size.height * .06f)
+            lineTo(size.width * .87f, size.height * .17f)
+            lineTo(size.width * .98f, size.height * .21f)
+            lineTo(size.width * .87f, size.height * .25f)
+            lineTo(size.width * .83f, size.height * .36f)
+            lineTo(size.width * .79f, size.height * .25f)
+            lineTo(size.width * .68f, size.height * .21f)
+            lineTo(size.width * .79f, size.height * .17f)
+            close()
+        }
+        drawPath(sparkle, color)
     }
-}
-
-@Composable
+}@Composable
 private fun HeartPulseIcon(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val heart = Path().apply {
