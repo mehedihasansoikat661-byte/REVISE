@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.room.InvalidationTracker
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revise.app.data.local.database.AppDatabase
+import com.revise.app.data.remote.CloudSyncManager
 import com.revise.app.ui.personal.StudyRoutineScreen
 import com.revise.app.ui.home.HomeScreen
 import com.revise.app.ui.personal.StudyTimeTargetScreen
@@ -49,6 +52,29 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var signedInUser by remember { mutableStateOf(auth.currentUser) }
+    val syncScope = rememberCoroutineScope()
+
+    DisposableEffect(signedInUser?.uid, database) {
+        val uid = signedInUser?.uid
+        val observer = if (uid != null) object : InvalidationTracker.Observer(
+            "study_time_records", "study_targets", "study_subjects", "skills",
+            "skill_routines", "skill_time_records", "skill_time_targets",
+            "skill_permanent_targets", "books", "spiritual_records", "self_care_records"
+        ) {
+            override fun onInvalidated(tables: Set<String>) {
+                val prefs = context.getSharedPreferences("revise_settings", 0)
+                if (prefs.getBoolean("cloud_auto_sync", false) && auth.currentUser?.uid == uid) {
+                    syncScope.launch {
+                        try { CloudSyncManager.syncNow(uid, database) } catch (_: Exception) { }
+                    }
+                }
+            }
+        } else null
+        if (observer != null) database.invalidationTracker.addObserver(observer)
+        onDispose {
+            if (observer != null) database.invalidationTracker.removeObserver(observer)
+        }
+    }
 
     DisposableEffect(auth) {
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
