@@ -10,6 +10,9 @@ interface IntellectualDao {
  @Query("UPDATE skill_time_records SET skill=:newName WHERE skill=:oldName") suspend fun renameSkillTimeRecords(oldName:String,newName:String)
  @Query("UPDATE skill_time_targets SET skill=:newName WHERE skill=:oldName") suspend fun renameSkillTimeTargets(oldName:String,newName:String)
  @Query("UPDATE skill_permanent_targets SET skill=:newName WHERE skill=:oldName") suspend fun renamePermanentSkillTarget(oldName:String,newName:String)
+ @Query("DELETE FROM skill_time_records WHERE skill=:name") suspend fun deleteSkillTimeRecords(name:String)
+ @Query("DELETE FROM skill_time_targets WHERE skill=:name") suspend fun deleteSkillTimeTargets(name:String)
+ @Query("DELETE FROM skill_permanent_targets WHERE skill=:name") suspend fun deletePermanentSkillTarget(name:String)
  @Query("DELETE FROM skills WHERE name=:name") suspend fun deleteSkill(name:String)
  @Query("SELECT * FROM skill_routines ORDER BY id DESC") fun getRoutines(): Flow<List<SkillRoutineEntity>>
  @Insert suspend fun addRoutine(item:SkillRoutineEntity)
