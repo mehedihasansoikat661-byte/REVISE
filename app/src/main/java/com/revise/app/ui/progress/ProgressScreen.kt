@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -265,9 +266,29 @@ private fun GrowthChartDetail(
                     Legend(ActualGreen, "Actual")
                 }
                 if (period == "Weekly") {
-                    ChartPlot(values, goals.map { it ?: 0 }, goals.any { it != null }, index, { selectedIndex = it }, Modifier.fillMaxWidth().height(190.dp))
+                    ChartPlot(
+                    values, goals.map { it ?: 0 }, goals.any { it != null }, index,
+                    onSelect = { selectedIndex = it },
+                    onWeekSwipe = { direction ->
+                        if (period == "Weekly" && (direction < 0 || weekOffset < 0)) {
+                            weekOffset += direction
+                            selectedIndex = 6
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(190.dp)
+                )
                 } else {
-                    ChartPlot(values, goals.map { it ?: 0 }, goals.any { it != null }, index, { selectedIndex = it }, Modifier.fillMaxWidth().height(190.dp))
+                    ChartPlot(
+                    values, goals.map { it ?: 0 }, goals.any { it != null }, index,
+                    onSelect = { selectedIndex = it },
+                    onWeekSwipe = { direction ->
+                        if (period == "Weekly" && (direction < 0 || weekOffset < 0)) {
+                            weekOffset += direction
+                            selectedIndex = 6
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(190.dp)
+                )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     days.forEachIndexed { i, date ->
@@ -296,19 +317,49 @@ private fun GrowthChartDetail(
 }
 
 @Composable
-private fun ChartPlot(actual: List<Int>, target: List<Int>, showTarget: Boolean, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
+private fun ChartPlot(
+    actual: List<Int>,
+    target: List<Int>,
+    showTarget: Boolean,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    onWeekSwipe: (Int) -> Unit,
+    modifier: Modifier
+) {
     val maxValue = (actual + if (showTarget) target else emptyList()).maxOrNull()?.coerceAtLeast(60) ?: 60
-    Canvas(modifier.pointerInput(actual.size) {
-        detectDragGestures { change, _ ->
-            val fraction = (change.position.x / size.width).coerceIn(0f, .999f)
-            onSelect((fraction * actual.size).toInt().coerceIn(0, actual.lastIndex.coerceAtLeast(0)))
-        }
-    }.pointerInput(actual.size) {
-        detectHorizontalDragGestures { change, _ ->
-            val fraction = (change.position.x / size.width).coerceIn(0f, .999f)
-            onSelect((fraction * actual.size).toInt().coerceIn(0, actual.lastIndex.coerceAtLeast(0)))
-        }
-    }) {
+    fun indexAt(x: Float, width: Float): Int =
+        (x / width.coerceAtLeast(1f) * actual.size).toInt().coerceIn(0, actual.lastIndex.coerceAtLeast(0))
+    Canvas(
+        modifier
+            .pointerInput(actual.size) {
+                var totalX = 0f
+                var totalY = 0f
+                var lastX = 0f
+                detectDragGestures(
+                    onDragStart = { start ->
+                        totalX = 0f
+                        totalY = 0f
+                        lastX = start.x
+                    },
+                    onDragEnd = {
+                        if (kotlin.math.abs(totalX) > kotlin.math.abs(totalY) && kotlin.math.abs(totalX) > 70f) {
+                            onWeekSwipe(if (totalX < 0f) 1 else -1)
+                        } else {
+                            onSelect(indexAt(lastX, size.width))
+                        }
+                    },
+                    onDrag = { change, amount ->
+                        totalX += amount.x
+                        totalY += amount.y
+                        lastX = change.position.x
+                        change.consume()
+                    }
+                )
+            }
+            .pointerInput(actual.size) {
+                detectTapGestures { tap -> onSelect(indexAt(tap.x, size.width)) }
+            }
+    ) {
         val left = 8.dp.toPx()
         val right = size.width - 8.dp.toPx()
         val top = 12.dp.toPx()
@@ -324,16 +375,24 @@ private fun ChartPlot(actual: List<Int>, target: List<Int>, showTarget: Boolean,
         fun drawSeries(data: List<Int>, color: Color) {
             if (data.isEmpty()) return
             val path = Path()
-            data.forEachIndexed { i, v -> if (i == 0) path.moveTo(point(i, v).x, point(i, v).y) else path.lineTo(point(i, v).x, point(i, v).y) }
+            data.forEachIndexed { i, value ->
+                val p = point(i, value)
+                if (i == 0) path.moveTo(p.x, p.y) else {
+                    val previous = point(i - 1, data[i - 1])
+                    val midX = (previous.x + p.x) / 2f
+                    path.cubicTo(midX, previous.y, midX, p.y, p.x, p.y)
+                }
+            }
             drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()))
-            data.forEachIndexed { i, v -> drawCircle(color, 4.dp.toPx(), point(i, v)) }
+            data.forEachIndexed { i, value -> drawCircle(color, 4.dp.toPx(), point(i, value)) }
         }
         if (showTarget) drawSeries(target, TargetBlue)
         drawSeries(actual, ActualGreen)
         if (actual.isNotEmpty()) {
-            val markerX = point(selected.coerceIn(0, actual.lastIndex), actual[selected.coerceIn(0, actual.lastIndex)]).x
-            drawLine(Color.Gray.copy(alpha = .7f), Offset(markerX, top), Offset(markerX, bottom), 1.dp.toPx())
-            drawCircle(Navy, 5.dp.toPx(), point(selected.coerceIn(0, actual.lastIndex), actual[selected.coerceIn(0, actual.lastIndex)]))
+            val safeIndex = selected.coerceIn(0, actual.lastIndex)
+            val marker = point(safeIndex, actual[safeIndex])
+            drawLine(Color.Gray.copy(alpha = .7f), Offset(marker.x, top), Offset(marker.x, bottom), 1.dp.toPx())
+            drawCircle(Navy, 5.dp.toPx(), marker)
         }
     }
 }
