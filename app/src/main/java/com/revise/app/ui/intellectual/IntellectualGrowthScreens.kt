@@ -265,6 +265,8 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
     var author by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Non-fiction") }
     var totalPages by remember { mutableStateOf("") }
+    var editingBook by remember { mutableStateOf<BookEntity?>(null) }
+    var pendingDeleteBookTitle by remember { mutableStateOf<String?>(null) }
     IntellectualPage("Reading Books", onBack) {
         Text("Track Fiction and Non-fiction reading.")
         OutlinedTextField(title, { title = it }, label = { Text("Book title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -275,7 +277,22 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
             RadioButton(category == "Non-fiction", { category = "Non-fiction" }); Text("Non-fiction")
         }
         OutlinedTextField(totalPages, { totalPages = it.filter(Char::isDigit).take(5) }, label = { Text("Total pages (optional)") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-        Button(onClick = { scope.launch { dao.saveBook(BookEntity(title = title.trim(), author = author.trim(), category = category, totalPages = totalPages.toIntOrNull() ?: 0)); title = ""; author = ""; totalPages = "" } }, enabled = title.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("+ Add Book") }
+        Button(onClick = {
+            scope.launch {
+                val old = editingBook
+                dao.saveBook(BookEntity(
+                    title = title.trim(),
+                    author = author.trim(),
+                    category = category,
+                    currentPage = old?.currentPage ?: 0,
+                    totalPages = totalPages.toIntOrNull() ?: 0,
+                    completed = old?.completed ?: false
+                ))
+                title = ""; author = ""; totalPages = ""; editingBook = null
+            }
+        }, enabled = title.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            Text(if (editingBook == null) "+ Add Book" else "Update Book")
+        }
         Spacer(Modifier.height(16.dp))
         Text("My Books", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         books.forEach { book ->
@@ -297,10 +314,30 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
                             TextButton(onClick = { val page = pageText.toIntOrNull(); if (page != null && page in 0..book.totalPages) scope.launch { dao.saveBook(book.copy(currentPage = page, completed = page == book.totalPages)) } }) { Text("Save") }
                         }
                     }
-                    TextButton(onClick = { scope.launch { dao.deleteBook(book.title) } }) { Text("Delete book") }
+                    Row {
+                        TextButton(onClick = {
+                            editingBook = book
+                            title = book.title
+                            author = book.author
+                            category = book.category
+                            totalPages = if (book.totalPages > 0) book.totalPages.toString() else ""
+                        }) { Text("Edit book") }
+                        TextButton(onClick = { pendingDeleteBookTitle = book.title }) { Text("Delete book") }
+                    }
                 }
             }
         }
         if (books.isEmpty()) Text("No books added yet.")
+    }
+    pendingDeleteBookTitle?.let { bookTitle ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteBookTitle = null },
+            title = { Text("Delete book?") },
+            text = { Text("This will permanently delete $bookTitle from your reading list.") },
+            confirmButton = {
+                TextButton(onClick = { scope.launch { dao.deleteBook(bookTitle) }; pendingDeleteBookTitle = null }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeleteBookTitle = null }) { Text("Cancel") } }
+        )
     }
 }
