@@ -26,6 +26,7 @@ fun StudyTimeTrackingScreen(
     var hours by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val selectedRecord by dao.getStudyTimeByDate(selectedDate).collectAsState(initial = null)
@@ -143,11 +144,29 @@ fun StudyTimeTrackingScreen(
                             .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(record.date, fontWeight = FontWeight.Medium)
-                        Text("${record.hours}h ${record.minutes}m")
+                        Column(Modifier.weight(1f)) {
+                            Text(record.date, fontWeight = FontWeight.Medium)
+                            Text("${record.hours}h ${record.minutes}m")
+                        }
+                        TextButton(onClick = { selectedDate = record.date }) { Text("Edit") }
+                        TextButton(onClick = { pendingDelete = record.date }) { Text("Delete") }
                     }
                 }
             }
         }
+    }
+    pendingDelete?.let { date ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete study record?") },
+            text = { Text("This will permanently delete the study time saved for $date.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch { dao.deleteStudyTime(date); if (selectedDate == date) { hours = ""; minutes = "" }; message = "Study record deleted." }
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } }
+        )
     }
 }
