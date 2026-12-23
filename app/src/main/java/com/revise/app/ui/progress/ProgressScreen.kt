@@ -1,37 +1,57 @@
 package com.revise.app.ui.progress
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Nightlight
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revise.app.data.local.dao.*
 import com.revise.app.data.local.entity.*
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import kotlin.math.roundToInt
 
 private val Navy = Color(0xFF101A35)
-private val Gold = Color(0xFFD6B45C)
-private val Background = Color(0xFFF7F8FC)
+private val Page = Color(0xFFF7F8FC)
+private val PersonalBg = Color(0xFFFFF1DC)
+private val PersonalInk = Color(0xFFA66B19)
+private val IntellectualBg = Color(0xFFE4F5EA)
+private val IntellectualInk = Color(0xFF26734B)
+private val SpiritualBg = Color(0xFFF1E8FA)
+private val SpiritualInk = Color(0xFF7950A5)
+private val SelfCareBg = Color(0xFFE0F3F4)
+private val SelfCareInk = Color(0xFF24777A)
+private val OverallBg = Color(0xFFE8EEFF)
+private val OverallInk = Color(0xFF3456A5)
+private val SuggestionsBg = Color(0xFFFCE9E9)
+private val SuggestionsInk = Color(0xFFA94747)
+private val HistoryBg = Color(0xFFEDF0F5)
+private val HistoryInk = Color(0xFF34445E)
+private val TargetBlue = Color(0xFF4776D0)
+private val ActualGreen = Color(0xFF27966A)
 
-private data class HistoryEntry(
-    val date: String,
-    val category: String,
-    val activity: String,
-    val completed: Boolean
-)
+private data class ActivityRow(val date: String, val group: String, val label: String, val done: Boolean)
 
 @Composable
 fun ProgressScreen(
@@ -42,240 +62,409 @@ fun ProgressScreen(
     spiritualDao: SpiritualDao,
     selfCareDao: SelfCareDao
 ) {
-    val studyRecords by studyTimeDao.getAllStudyRecords().collectAsState(initial = emptyList())
-    val studyTargets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
+    val study by studyTimeDao.getAllStudyRecords().collectAsState(initial = emptyList())
+    val targets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
     val subjects by studySubjectDao.getAllSubjects().collectAsState(initial = emptyList())
     val skillTimes by intellectualDao.getSkillTimeRecords().collectAsState(initial = emptyList())
     val routines by intellectualDao.getRoutines().collectAsState(initial = emptyList())
     val books by intellectualDao.getBooks().collectAsState(initial = emptyList())
-    val spiritualRecords by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
-    val selfCareRecords by selfCareDao.getAllRecords().collectAsState(initial = emptyList())
+    val spiritual by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
+    val selfCare by selfCareDao.getAllRecords().collectAsState(initial = emptyList())
 
-    var selectedRange by remember { mutableStateOf("7 Days") }
+    var page by remember { mutableStateOf("Dashboard") }
+    val allHistory = remember(study, skillTimes, spiritual, selfCare) {
+        buildList {
+            study.forEach { add(ActivityRow(it.date, "Personal Growth", "Study time recorded: ${it.hours}h ${it.minutes}m", true)) }
+            skillTimes.forEach { add(ActivityRow(it.date, "Intellectual Growth", "${it.skill}: ${it.hours}h ${it.minutes}m", true)) }
+            spiritual.forEach { add(ActivityRow(it.date, "Spiritual Growth", it.activity, it.completed)) }
+            selfCare.forEach { add(ActivityRow(it.date, "Self-Care", it.activity, it.completed)) }
+        }.sortedByDescending { it.date }
+    }
+
     val today = LocalDate.now()
-    val rangeDays = if (selectedRange == "Today") 1L else if (selectedRange == "30 Days") 30L else 7L
-    val rangeStart = today.minusDays(rangeDays - 1)
-    val dateInRange: (String) -> Boolean = { value ->
-        try {
-            val parsed = LocalDate.parse(value)
-            !parsed.isBefore(rangeStart) && !parsed.isAfter(today)
-        } catch (_: DateTimeParseException) {
-            false
-        }
+    val from = today.minusDays(6)
+    val weekStudy = study.filter { inRange(it.date, from, today) }
+    val weekSkill = skillTimes.filter { inRange(it.date, from, today) }
+    val weekSpiritual = spiritual.filter { inRange(it.date, from, today) }
+    val weekCare = selfCare.filter { inRange(it.date, from, today) }
+    val studyMins = weekStudy.sumOf { it.hours * 60 + it.minutes }
+    val skillMins = weekSkill.sumOf { it.hours * 60 + it.minutes }
+    val targetCount = targets.count { t ->
+        val actual = study.firstOrNull { it.date == t.targetDate }
+        actual != null && actual.hours * 60 + actual.minutes >= t.hours * 60 + t.minutes
     }
+    val spiritualDone = weekSpiritual.count { it.completed }
+    val careDone = weekCare.count { it.completed }
+    val spiritualRatio = ratio(spiritualDone, weekSpiritual.size)
+    val careRatio = ratio(careDone, weekCare.size)
+    val activeDays = (weekStudy.map { it.date } + weekSkill.map { it.date } + weekSpiritual.map { it.date } + weekCare.map { it.date }).distinct().size
 
-    val rangedStudy = studyRecords.filter { dateInRange(it.date) }
-    val rangedTargets = studyTargets.filter { dateInRange(it.targetDate) }
-    val rangedSkillTimes = skillTimes.filter { dateInRange(it.date) }
-    val rangedSpiritual = spiritualRecords.filter { dateInRange(it.date) }
-    val rangedSelfCare = selfCareRecords.filter { dateInRange(it.date) }
-
-    val studyMinutes = rangedStudy.sumOf { it.hours * 60 + it.minutes }
-    val skillMinutes = rangedSkillTimes.sumOf { it.hours * 60 + it.minutes }
-    val spiritualDone = rangedSpiritual.count { it.completed }
-    val selfCareDone = rangedSelfCare.count { it.completed }
-    val spiritualPercent = if (rangedSpiritual.isEmpty()) 0f else spiritualDone.toFloat() / rangedSpiritual.size
-    val selfCarePercent = if (rangedSelfCare.isEmpty()) 0f else selfCareDone.toFloat() / rangedSelfCare.size
-
-    val targetMet = rangedTargets.count { target ->
-        val actual = rangedStudy.firstOrNull { it.date == target.targetDate }
-        actual != null && actual.hours * 60 + actual.minutes >= target.hours * 60 + target.minutes
-    }
-    val targetPercent = if (rangedTargets.isEmpty()) 0f else targetMet.toFloat() / rangedTargets.size
-
-    val history = buildList {
-        rangedStudy.forEach { add(HistoryEntry(it.date, "Personal", "Study time: ${it.hours}h ${it.minutes}m", true)) }
-        rangedSkillTimes.forEach { add(HistoryEntry(it.date, "Intellectual", "${it.skill}: ${it.hours}h ${it.minutes}m", true)) }
-        rangedSpiritual.forEach { add(HistoryEntry(it.date, "Spiritual", it.activity, it.completed)) }
-        rangedSelfCare.forEach { add(HistoryEntry(it.date, "Self-Care", it.activity, it.completed)) }
-    }.sortedByDescending { it.date }.take(12)
-
-    val activeDays = buildSet {
-        rangedStudy.forEach { add(it.date) }
-        rangedSkillTimes.forEach { add(it.date) }
-        rangedSpiritual.forEach { add(it.date) }
-        rangedSelfCare.forEach { add(it.date) }
-    }.size
-    val consistency = activeDays.toFloat() / rangeDays.toFloat()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Background)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
-    ) {
-        Text("Performance Dashboard", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Navy)
-        Spacer(Modifier.height(6.dp))
-        Text("Your growth, progress and activity history in one place.", fontSize = 13.sp, color = Color.Gray)
-        Spacer(Modifier.height(18.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Today", "7 Days", "30 Days").forEach { range ->
-                FilterChip(
-                    selected = selectedRange == range,
-                    onClick = { selectedRange = range },
-                    label = { Text(range) }
-                )
-            }
-        }
-        Text(
-            "${rangeStart} to ${today}",
-            color = Color.Gray,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
-        )
-
-        Text("Overall Overview", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard("Study Time", formatMinutes(studyMinutes), Modifier.weight(1f))
-            MetricCard("Skill Time", formatMinutes(skillMinutes), Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            MetricCard("Active Days", "$activeDays / $rangeDays", Modifier.weight(1f))
-            MetricCard("Study Targets", "$targetMet / ${rangedTargets.size}", Modifier.weight(1f))
-        }
-
-        Spacer(Modifier.height(18.dp))
-        Text("Growth Reports", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy)
-        ReportCard(
-            "Personal Growth",
-            "Study time: ${formatMinutes(studyMinutes)}",
-            "Study targets achieved: $targetMet / ${rangedTargets.size}",
-            targetPercent,
-            "Subject checklist: ${subjects.count { it.completed }} / ${subjects.size} completed"
-        )
-        ReportCard(
-            "Intellectual Growth",
-            "Skill development time: ${formatMinutes(skillMinutes)}",
-            "Saved routines completed: ${routines.count { it.completed }} / ${routines.size}",
-            if (routines.isEmpty()) 0f else routines.count { it.completed }.toFloat() / routines.size,
-            "Books completed: ${books.count { it.completed }} / ${books.size}"
-        )
-        ReportCard(
-            "Spiritual Growth",
-            "Completed records: $spiritualDone / ${rangedSpiritual.size}",
-            "Recorded activities in this period",
-            spiritualPercent,
-            "Daily prayers, Tahajjud, Quran and Hadith"
-        )
-        ReportCard(
-            "Self-Care",
-            "Completed records: $selfCareDone / ${rangedSelfCare.size}",
-            "Recorded habits in this period",
-            selfCarePercent,
-            "Sleep, water, hygiene, exercise and self-control"
-        )
-
-        Spacer(Modifier.height(18.dp))
-        Text("Consistency Analysis", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy)
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text("$activeDays active days out of $rangeDays", fontWeight = FontWeight.SemiBold, color = Navy)
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(progress = consistency, modifier = Modifier.fillMaxWidth(), color = Gold)
-                Text("${(consistency * 100).toInt()}% activity consistency", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 6.dp))
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        Text("Improvement Suggestions", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy)
-        val suggestions = buildList {
-            if (rangedStudy.isEmpty()) add("Add your study time record to track Personal Growth.")
-            else if (rangedTargets.isNotEmpty() && targetMet < rangedTargets.size) add("Review your study targets and plan a realistic daily study session.")
-            if (rangedSkillTimes.isEmpty()) add("Record a skill-learning session to build Intellectual Growth history.")
-            if (rangedSpiritual.isEmpty()) add("Update your Spiritual Growth tracker to see your consistency.")
-            else if (spiritualPercent < 0.7f) add("Try to make your spiritual activities more consistent.")
-            if (rangedSelfCare.isEmpty()) add("Update your Self-Care checklist to track daily habits.")
-            else if (selfCarePercent < 0.7f) add("Choose one or two missed self-care habits to improve tomorrow.")
-        }
-        val finalSuggestions = suggestions.ifEmpty {
-            listOf("Great work. Keep your current routine consistent.")
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                finalSuggestions.forEach { suggestion ->
-                    Text("• $suggestion", color = Navy, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp))
+    Column(Modifier.fillMaxSize().background(Page)) {
+        if (page == "Dashboard") {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp)) {
+                Text("Progress & Performance", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Navy)
+                Text("Your growth, one day at a time.", fontSize = 13.sp, color = Color.Gray, modifier = Modifier.padding(top = 5.dp, bottom = 18.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GrowthCard("Personal Growth", PersonalBg, PersonalInk, Modifier.weight(1f), "study") { page = "Personal Growth" }
+                    GrowthCard("Intellectual Growth", IntellectualBg, IntellectualInk, Modifier.weight(1f), "brain") { page = "Intellectual Growth" }
                 }
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        Text("Calendar & Activity History", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy)
-        Text("Latest 12 records in the selected period", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-        if (history.isEmpty()) {
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Text("No activity records found for this period yet.", modifier = Modifier.padding(16.dp), color = Color.Gray)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GrowthCard("Spiritual Growth", SpiritualBg, SpiritualInk, Modifier.weight(1f), "moon") { page = "Spiritual Growth" }
+                    GrowthCard("Self-Care", SelfCareBg, SelfCareInk, Modifier.weight(1f), "heart") { page = "Self-Care" }
+                }
+                WideCard("Overall Performance", "View your complete growth overview", OverallBg, OverallInk, "overall") { page = "Overall Performance" }
+                WideCard("Improvement Suggestions", "Practical guidance based on your records", SuggestionsBg, SuggestionsInk, "suggest") { page = "Improvement Suggestions" }
+                WideCard("Activity History", "Review your recorded activities by date", HistoryBg, HistoryInk, "history") { page = "Activity History" }
+                Spacer(Modifier.height(12.dp))
             }
         } else {
-            history.forEach { entry ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(entry.category, color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(entry.date, color = Color.Gray, fontSize = 11.sp)
-                        }
-                        Text(entry.activity, color = Navy, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-                        Text(if (entry.completed) "Completed" else "Not completed", color = if (entry.completed) Color(0xFF287A4B) else Color(0xFFB26A20), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+            DetailHeader(page) { page = "Dashboard" }
+            when (page) {
+                "Personal Growth" -> GrowthChartDetail(
+                    title = page, records = study.map { it.date to (it.hours * 60 + it.minutes) },
+                    targetRecords = targets.associate { it.targetDate to (it.hours * 60 + it.minutes) },
+                    accent = PersonalInk, targetAvailable = true
+                )
+                "Intellectual Growth" -> GrowthChartDetail(
+                    title = page, records = skillTimes.groupBy { it.date }.map { (date, rows) -> date to rows.sumOf { it.hours * 60 + it.minutes } },
+                    targetRecords = emptyMap(), accent = IntellectualInk, targetAvailable = false
+                )
+                "Spiritual Growth" -> CompletionDetail(
+                    spiritual.map { it.date to it.completed }, 9, SpiritualInk,
+                    listOf("Five Daily Prayers", "Tahajjud", "Quran Reading & Listening", "Hadith Reading")
+                )
+                "Self-Care" -> CompletionDetail(
+                    selfCare.map { it.date to it.completed }, 6, SelfCareInk,
+                    listOf("Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control")
+                )
+                "Overall Performance" -> OverallDetail(
+                    studyMins, skillMins, targetCount, targets.size, activeDays, spiritualDone, weekSpiritual.size, careDone, weekCare.size,
+                    subjects.count { it.completed }, subjects.size, routines.count { it.completed }, routines.size,
+                    books.count { it.completed }, books.size
+                )
+                "Improvement Suggestions" -> SuggestionsDetail(
+                    weekStudy.isNotEmpty(), targets.isNotEmpty() && targetCount < targets.size,
+                    weekSkill.isNotEmpty(), spiritualRatio, weekSpiritual.isNotEmpty(), careRatio, weekSelfCareExists = weekCare.isNotEmpty()
+                )
+                "Activity History" -> HistoryDetail(allHistory)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GrowthCard(title: String, bg: Color, ink: Color, modifier: Modifier, icon: String, onClick: () -> Unit) {
+    Card(modifier.padding(bottom = 12.dp).height(142.dp).clickable(onClick = onClick), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = bg)) {
+        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            when (icon) {
+                "study" -> ThreeBarsIcon(ink, Modifier.size(30.dp))
+                "brain" -> Icon(Icons.Filled.Psychology, null, tint = ink, modifier = Modifier.size(30.dp))
+                "moon" -> Icon(Icons.Filled.Nightlight, null, tint = ink, modifier = Modifier.size(30.dp))
+                else -> Icon(Icons.Filled.Favorite, null, tint = ink, modifier = Modifier.size(30.dp))
+            }
+            Text(title, color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun ThreeBarsIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val width = size.width * .19f
+        val gap = size.width * .13f
+        val heights = listOf(.42f, .68f, .94f)
+        heights.forEachIndexed { i, h ->
+            val left = i * (width + gap)
+            drawRoundRect(color, Offset(left, size.height * (1f - h)), androidx.compose.ui.geometry.Size(width, size.height * h), androidx.compose.ui.geometry.CornerRadius(width / 3))
+        }
+    }
+}
+
+@Composable
+private fun WideCard(title: String, subtitle: String, bg: Color, ink: Color, kind: String, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 9.dp).clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = bg)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(when (kind) { "overall" -> "◫"; "suggest" -> "✦"; else -> "◷" }, color = ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                Text(title, color = ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(subtitle, color = ink.copy(alpha = .78f), fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+            }
+            Text("›", color = ink, fontSize = 25.sp)
+        }
+    }
+}
+
+@Composable
+private fun DetailHeader(title: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Page).padding(start = 8.dp, end = 18.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Navy) }
+        Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Navy)
+    }
+}
+
+@Composable
+private fun GrowthChartDetail(
+    title: String,
+    records: List<Pair<String, Int>>,
+    targetRecords: Map<String, Int>,
+    accent: Color,
+    targetAvailable: Boolean
+) {
+    var period by remember { mutableStateOf("Weekly") }
+    var weekOffset by remember { mutableIntStateOf(0) }
+    var selectedIndex by remember { mutableIntStateOf(6) }
+    val today = LocalDate.now()
+    val days = when (period) {
+        "Daily" -> listOf(today.plusDays(weekOffset.toLong()))
+        "Monthly" -> (0..29).map { today.withDayOfMonth(1).plusDays(it.toLong()) }.filter { it.month == today.month }
+        else -> (0..6).map { today.minusDays((6 - it).toLong()).plusWeeks(weekOffset.toLong()) }
+    }
+    val values = days.map { date -> records.filter { parseDate(it.first) == date }.sumOf { it.second } }
+    val goals = days.map { date -> targetRecords[date.toString()] }
+    val index = selectedIndex.coerceIn(0, (days.size - 1).coerceAtLeast(0))
+    val actualSelected = values.getOrNull(index) ?: 0
+    val goalSelected = goals.getOrNull(index)
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Daily", "Weekly", "Monthly").forEach { item ->
+                FilterChip(selected = period == item, onClick = { period = item; selectedIndex = if (item == "Daily") 0 else 6 }, label = { Text(item) })
+            }
+        }
+        if (period == "Weekly") {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { weekOffset--; selectedIndex = 6 }) { Text("‹ Previous") }
+                Text(when (weekOffset) { 0 -> "This week"; -1 -> "Last week"; else -> if (weekOffset < 0) "${-weekOffset} weeks ago" else "${weekOffset} weeks ahead" }, color = Navy, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { if (weekOffset < 0) weekOffset++; selectedIndex = 6 }, enabled = weekOffset < 0) { Text("Next ›") }
+            }
+        }
+        Card(Modifier.fillMaxWidth().padding(top = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Text(if (title == "Personal Growth") "Study Time" else "Skill Development Time", color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 10.dp, bottom = 8.dp)) {
+                    Legend(TargetBlue, "Target")
+                    Legend(ActualGreen, "Actual")
+                }
+                if (period == "Weekly") {
+                    ChartPlot(values, goals.map { it ?: 0 }, goals.any { it != null }, index, { selectedIndex = it }, Modifier.fillMaxWidth().height(190.dp))
+                } else {
+                    ChartPlot(values, goals.map { it ?: 0 }, goals.any { it != null }, index, { selectedIndex = it }, Modifier.fillMaxWidth().height(190.dp))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    days.forEachIndexed { i, date ->
+                        Text(date.dayOfMonth.toString(), color = if (i == index) Navy else Color.Gray, fontSize = 10.sp, fontWeight = if (i == index) FontWeight.Bold else FontWeight.Normal)
                     }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("Selected day", color = Color.Gray, fontSize = 11.sp)
+                        Text(days.getOrNull(index)?.format(DateTimeFormatter.ofPattern("dd MMM yyyy")) ?: "—", color = Navy, fontWeight = FontWeight.SemiBold)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Actual", color = Color.Gray, fontSize = 11.sp)
+                        Text(formatMinutes(actualSelected), color = ActualGreen, fontWeight = FontWeight.Bold)
+                    }
+                    if (targetAvailable) Column(horizontalAlignment = Alignment.End) {
+                        Text("Target", color = Color.Gray, fontSize = 11.sp)
+                        Text(goalSelected?.let { formatMinutes(it) } ?: "Not set", color = TargetBlue, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (!targetAvailable) Text("Skill-time targets are not stored in the current app data yet, so this chart shows recorded actual time only.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                Text("Drag across the chart to select a day. Use the week controls to move between weeks.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChartPlot(actual: List<Int>, target: List<Int>, showTarget: Boolean, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
+    val maxValue = (actual + if (showTarget) target else emptyList()).maxOrNull()?.coerceAtLeast(60) ?: 60
+    Canvas(modifier.pointerInput(actual.size) {
+        detectDragGestures { change, _ ->
+            val fraction = (change.position.x / size.width).coerceIn(0f, .999f)
+            onSelect((fraction * actual.size).toInt().coerceIn(0, actual.lastIndex.coerceAtLeast(0)))
+        }
+    }.pointerInput(actual.size) {
+        detectHorizontalDragGestures { change, _ ->
+            val fraction = (change.position.x / size.width).coerceIn(0f, .999f)
+            onSelect((fraction * actual.size).toInt().coerceIn(0, actual.lastIndex.coerceAtLeast(0)))
+        }
+    }) {
+        val left = 8.dp.toPx()
+        val right = size.width - 8.dp.toPx()
+        val top = 12.dp.toPx()
+        val bottom = size.height - 12.dp.toPx()
+        repeat(4) { i ->
+            val y = top + (bottom - top) * i / 3f
+            drawLine(Color(0xFFE9EDF3), Offset(left, y), Offset(right, y), 1.dp.toPx())
+        }
+        fun point(i: Int, v: Int) = Offset(
+            if (actual.size <= 1) (left + right) / 2 else left + (right - left) * i / (actual.size - 1),
+            bottom - (bottom - top) * v.coerceAtLeast(0) / maxValue.toFloat()
+        )
+        fun drawSeries(data: List<Int>, color: Color) {
+            if (data.isEmpty()) return
+            val path = Path()
+            data.forEachIndexed { i, v -> if (i == 0) path.moveTo(point(i, v).x, point(i, v).y) else path.lineTo(point(i, v).x, point(i, v).y) }
+            drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()))
+            data.forEachIndexed { i, v -> drawCircle(color, 4.dp.toPx(), point(i, v)) }
+        }
+        if (showTarget) drawSeries(target, TargetBlue)
+        drawSeries(actual, ActualGreen)
+        if (actual.isNotEmpty()) {
+            val markerX = point(selected.coerceIn(0, actual.lastIndex), actual[selected.coerceIn(0, actual.lastIndex)]).x
+            drawLine(Color.Gray.copy(alpha = .7f), Offset(markerX, top), Offset(markerX, bottom), 1.dp.toPx())
+            drawCircle(Navy, 5.dp.toPx(), point(selected.coerceIn(0, actual.lastIndex), actual[selected.coerceIn(0, actual.lastIndex)]))
+        }
+    }
+}
+
+@Composable
+private fun Legend(color: Color, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(9.dp)) { drawCircle(color) }
+        Text(text, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(start = 5.dp))
+    }
+}
+
+@Composable
+private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: Int, accent: Color, activityNames: List<String>) {
+    val byDate = records.groupBy { it.first }.toSortedMap(compareByDescending { it })
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Text("Completed / Total", color = Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("Daily completion based on saved tracker records.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+        if (byDate.isEmpty()) EmptyState("No records yet. Complete activities in this tracker to see your progress.")
+        byDate.forEach { (date, rows) ->
+            val completed = rows.count { it.second }
+            val ratio = ratio(completed, totalPerDay)
+            Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+                Column(Modifier.padding(15.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(date, color = Navy, fontWeight = FontWeight.SemiBold)
+                        Text("$completed / $totalPerDay", color = accent, fontWeight = FontWeight.Bold)
+                    }
+                    LinearProgressIndicator(progress = ratio, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), color = accent)
+                    Text(rows.filter { it.second }.joinToString { it.first }.ifBlank { "No completed activities recorded" }, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Text("Activities: ${activityNames.joinToString(" • ")}", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
 @Composable
-private fun MetricCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.padding(vertical = 5.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(title, fontSize = 12.sp, color = Color.Gray)
-            Text(value, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(top = 5.dp))
-        }
-    }
-}
-
-@Composable
-private fun ReportCard(
-    title: String,
-    primary: String,
-    secondary: String,
-    progress: Float,
-    note: String
+private fun OverallDetail(
+    study: Int, skill: Int, targetMet: Int, targetTotal: Int, activeDays: Int,
+    spiritualDone: Int, spiritualTotal: Int, careDone: Int, careTotal: Int,
+    subjectDone: Int, subjectTotal: Int, routineDone: Int, routineTotal: Int, booksDone: Int, booksTotal: Int
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Navy)
-            Text(primary, fontSize = 13.sp, color = Navy, modifier = Modifier.padding(top = 8.dp))
-            Text(secondary, fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 3.dp))
-            LinearProgressIndicator(progress = progress.coerceIn(0f, 1f), modifier = Modifier.fillMaxWidth().padding(top = 10.dp), color = Gold)
-            Text(note, fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Text("Last 7 days", color = Color.Gray, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Metric("Study Time", formatMinutes(study), Modifier.weight(1f))
+            Metric("Skill Time", formatMinutes(skill), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Metric("Active Days", "$activeDays / 7", Modifier.weight(1f))
+            Metric("Study Targets", "$targetMet / $targetTotal", Modifier.weight(1f))
+        }
+        Text("Growth Reports", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+        Report("Personal Growth", "Study time: ${formatMinutes(study)}", "Study targets: $targetMet / $targetTotal", ratio(targetMet, targetTotal), "Subject checklist: $subjectDone / $subjectTotal")
+        Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Routines completed: $routineDone / $routineTotal", ratio(routineDone, routineTotal), "Books completed: $booksDone / $booksTotal")
+        Report("Spiritual Growth", "Completed: $spiritualDone / $spiritualTotal", "Saved activity records", ratio(spiritualDone, spiritualTotal), "Prayers, Tahajjud, Quran and Hadith")
+        Report("Self-Care", "Completed: $careDone / $careTotal", "Saved habit records", ratio(careDone, careTotal), "Sleep, water, hygiene, exercise and self-control")
+    }
+}
+
+@Composable
+private fun Metric(title: String, value: String, modifier: Modifier) {
+    Card(modifier.padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(title, color = Color.Gray, fontSize = 11.sp)
+            Text(value, color = Navy, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 5.dp))
         }
     }
 }
 
-private fun formatMinutes(totalMinutes: Int): String {
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return if (hours == 0) "${minutes}m" else "${hours}h ${minutes}m"
+@Composable
+private fun Report(title: String, primary: String, secondary: String, progress: Float, note: String) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+        Column(Modifier.padding(15.dp)) {
+            Text(title, color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(primary, color = Navy, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+            Text(secondary, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+            LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), color = TargetBlue)
+            Text(note, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+        }
+    }
+}
+
+@Composable
+private fun SuggestionsDetail(studyExists: Boolean, targetMissed: Boolean, skillExists: Boolean, spiritualRatio: Float, spiritualExists: Boolean, careRatio: Float, weekSelfCareExists: Boolean) {
+    val suggestions = buildList {
+        if (!studyExists) add("প্রতিদিনের পড়াশোনার সময় লিখে রাখুন, যাতে নিজের অগ্রগতি বুঝতে পারেন।")
+        else if (targetMissed) add("প্রতিদিনের পড়াশোনার লক্ষ্য পূরণে আরও মনোযোগ দিন এবং নিয়মিত পড়ার অভ্যাস গড়ে তুলুন।")
+        if (!skillExists) add("দক্ষতা শেখার জন্য প্রতিদিন নির্দিষ্ট সময় রাখুন এবং শেখার সময় নিয়মিত রেকর্ড করুন।")
+        if (!spiritualExists || spiritualRatio < .7f) add("যেসব ইবাদত ও আধ্যাত্মিক কার্যক্রম অসম্পূর্ণ থাকছে, সেগুলো নিয়মিত সম্পন্ন করার চেষ্টা করুন।")
+        if (!weekSelfCareExists || careRatio < .7f) add("প্রতিদিনের স্বাস্থ্য ও নিজের যত্নের অভ্যাসগুলো নিয়মিত বজায় রাখুন।")
+        if (isEmpty()) add("চমৎকার! বর্তমান ধারাবাহিকতা বজায় রাখুন এবং ধীরে ধীরে আরও উন্নতি করুন।")
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Text("Suggestions based on your recent activity", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
+        suggestions.forEachIndexed { index, text ->
+            val title = when {
+                text.contains("পড়াশোনার") || text.contains("পড়ার") -> "Study"
+                text.contains("দক্ষতা") -> "Skills"
+                text.contains("ইবাদত") -> "Spiritual"
+                text.contains("স্বাস্থ্য") -> "Self-Care"
+                else -> "Keep Going"
+            }
+            Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(title, color = SuggestionsInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(text, color = Navy, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryDetail(rows: List<ActivityRow>) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Text("All recorded activities, newest first", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
+        if (rows.isEmpty()) EmptyState("No activity history yet. Your saved records will appear here.")
+        rows.forEach { row ->
+            Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(13.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(row.group, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(row.date, color = Color.Gray, fontSize = 11.sp)
+                    }
+                    Text(row.label, color = Navy, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    Text(if (row.done) "Completed / Recorded" else "Not completed", color = if (row.done) ActualGreen else Color(0xFFB26A20), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(message: String) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+        Text(message, color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+    }
+}
+
+private fun inRange(value: String, from: LocalDate, to: LocalDate): Boolean {
+    val date = parseDate(value) ?: return false
+    return !date.isBefore(from) && !date.isAfter(to)
+}
+
+private fun parseDate(value: String): LocalDate? = try { LocalDate.parse(value) } catch (_: DateTimeParseException) { null }
+private fun ratio(done: Int, total: Int): Float = if (total <= 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
+private fun formatMinutes(total: Int): String {
+    val h = total / 60
+    val m = total % 60
+    return if (h == 0) "${m}m" else "${h}h ${m}m"
 }
