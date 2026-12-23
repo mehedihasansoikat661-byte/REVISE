@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.revise.app.ui.DeveloperCredit
 import com.revise.app.data.backup.BackupManager
 import com.revise.app.data.local.database.AppDatabase
 import com.revise.app.notifications.DailyReminderReceiver
@@ -135,6 +136,9 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
             SettingsOption("Language", "English", onClick = { infoDialog = "language" })
             SettingsOption("Privacy Policy", "How REVISE handles your data", onClick = { infoDialog = "privacy" })
             SettingsOption("About App", "REVISE — Revise Yourself. Redefine Your Future.", onClick = { infoDialog = "about" })
+            Spacer(Modifier.height(12.dp))
+            DeveloperCredit()
+            Spacer(Modifier.height(12.dp))
         }
     }
 
