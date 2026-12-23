@@ -135,9 +135,15 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
             }
             SettingsOption("Language", "English", onClick = { infoDialog = "language" })
             SettingsOption("Privacy Policy", "How REVISE handles your data", onClick = { infoDialog = "privacy" })
-            SettingsOption("About App", "REVISE — Revise Yourself. Redefine Your Future.", onClick = { infoDialog = "about" })
-            Spacer(Modifier.height(12.dp))
-            DeveloperCredit()
+            Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(17.dp)) {
+                    Text("About App", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Text("REVISE — Revise Yourself. Redefine Your Future.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    DeveloperCredit()
+                }
+            }
             Spacer(Modifier.height(12.dp))
         }
     }
