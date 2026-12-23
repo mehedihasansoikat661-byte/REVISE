@@ -9,6 +9,8 @@ import com.revise.app.data.local.database.AppDatabase
 import com.revise.app.data.local.entity.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -21,6 +23,7 @@ object CloudSyncManager {
     private const val RECORDS = "records"
     private const val CHANGES = "changes"
     private const val BATCH_SIZE = 400
+    private val syncMutex = Mutex()
 
     private data class RecordKey(val table: String, val id: String) {
         val documentId: String
@@ -89,7 +92,7 @@ object CloudSyncManager {
         }
     }
 
-    private suspend fun sync(database: AppDatabase) {
+    private suspend fun sync(database: AppDatabase) = syncMutex.withLock {
         val user = FirebaseAuth.getInstance().currentUser ?: return
         val recordsCollection = userCollection(user.uid, RECORDS)
         val changesCollection = userCollection(user.uid, CHANGES)
