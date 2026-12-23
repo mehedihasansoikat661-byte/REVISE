@@ -8,8 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
@@ -25,6 +23,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -197,6 +198,8 @@ private fun QuickAccessCard(
     Card(modifier.padding(bottom = 12.dp).heightIn(min = 112.dp).clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = background)) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             if (usePersonalGrowthBars) ThreeBarsIcon(accent, Modifier.size(30.dp))
+            else if (title == "Spiritual Growth") CrescentStarIcon(accent, Modifier.size(30.dp))
+            else if (title == "Self-Care") HeartPulseIcon(accent, Modifier.size(30.dp))
             else Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(30.dp))
             Spacer(Modifier.height(12.dp))
             Text(title, color = accent, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp)
@@ -214,5 +217,47 @@ private fun ThreeBarsIcon(color: Color, modifier: Modifier = Modifier) {
             val left = index * (width + gap)
             drawRoundRect(color, Offset(left, size.height * (1f - height)), Size(width, size.height * height), CornerRadius(width / 3f))
         }
+    }
+}
+
+
+@Composable
+private fun CrescentStarIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val moon = Path().apply {
+            moveTo(size.width * .68f, size.height * .10f)
+            cubicTo(size.width * .25f, size.height * .10f, size.width * .10f, size.height * .78f, size.width * .52f, size.height * .90f)
+            cubicTo(size.width * .73f, size.height * .95f, size.width * .91f, size.height * .77f, size.width * .92f, size.height * .56f)
+            cubicTo(size.width * .78f, size.height * .73f, size.width * .55f, size.height * .65f, size.width * .48f, size.height * .45f)
+            cubicTo(size.width * .42f, size.height * .28f, size.width * .53f, size.height * .13f, size.width * .68f, size.height * .10f)
+        }
+        drawPath(moon, color, style = Stroke(width = size.width * .085f, cap = StrokeCap.Round))
+        val cx = size.width * .80f
+        val cy = size.height * .18f
+        drawLine(color, Offset(cx, cy - size.height * .10f), Offset(cx, cy + size.height * .10f), size.width * .07f, cap = StrokeCap.Round)
+        drawLine(color, Offset(cx - size.width * .09f, cy), Offset(cx + size.width * .09f, cy), size.width * .07f, cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun HeartPulseIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val heart = Path().apply {
+            moveTo(size.width * .50f, size.height * .88f)
+            cubicTo(size.width * .39f, size.height * .76f, size.width * .12f, size.height * .55f, size.width * .12f, size.height * .34f)
+            cubicTo(size.width * .12f, size.height * .12f, size.width * .39f, size.height * .08f, size.width * .50f, size.height * .28f)
+            cubicTo(size.width * .61f, size.height * .08f, size.width * .88f, size.height * .12f, size.width * .88f, size.height * .34f)
+            cubicTo(size.width * .88f, size.height * .55f, size.width * .61f, size.height * .76f, size.width * .50f, size.height * .88f)
+        }
+        drawPath(heart, color, style = Stroke(width = size.width * .085f, cap = StrokeCap.Round))
+        val pulse = Path().apply {
+            moveTo(size.width * .20f, size.height * .51f)
+            lineTo(size.width * .38f, size.height * .51f)
+            lineTo(size.width * .46f, size.height * .38f)
+            lineTo(size.width * .55f, size.height * .63f)
+            lineTo(size.width * .64f, size.height * .45f)
+            lineTo(size.width * .79f, size.height * .45f)
+        }
+        drawPath(pulse, color, style = Stroke(width = size.width * .075f, cap = StrokeCap.Round))
     }
 }
