@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.room.withTransaction
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +45,8 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
     var cloudMessage by remember { mutableStateOf("") }
     var autoCloudSync by remember { mutableStateOf(prefs.getBoolean("cloud_auto_sync", false)) }
     var infoDialog by remember { mutableStateOf<String?>(null) }
+    var showResetDialog by remember { mutableStateOf(false) }
+    var resetBusy by remember { mutableStateOf(false) }
 
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -96,6 +99,18 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
                         Button(enabled = !busy, onClick = { restoreLauncher.launch(arrayOf("application/json", "text/json", "*/*")) }) { Text("Restore Backup") }
                     }
                     if (busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                }
+            }
+            Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(17.dp)) {
+                    Text("Reset Activity Data", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Text("Delete your saved study, skill, book, spiritual and self-care records to start fresh. Your Google sign-in and app settings will remain.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(enabled = !resetBusy && !busy && !cloudBusy, onClick = { showResetDialog = true }) {
+                        Text(if (resetBusy) "Resetting..." else "Reset Activity Data")
+                    }
+                    if (resetBusy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
             }
             Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
@@ -222,6 +237,51 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
             title = { Text(title) },
             text = { Text(message) },
             confirmButton = { TextButton(onClick = { infoDialog = null }) { Text("Close") } }
+        )
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!resetBusy) showResetDialog = false },
+            title = { Text("Reset all activity data?") },
+            text = { Text("This will permanently delete all saved study records and targets, subjects, skills, skill routines, skill targets and learning history, books, spiritual records, and self-care records. Your Google account and app settings will not be deleted. This action cannot be undone.") },
+            confirmButton = {
+                TextButton(enabled = !resetBusy, onClick = {
+                    scope.launch {
+                        resetBusy = true
+                        try {
+                            database.withTransaction {
+                                database.studyTimeDao().clearRows()
+                                database.studyTargetDao().clearRows()
+                                database.studySubjectDao().clearRows()
+                                database.intellectualDao().clearSkills()
+                                database.intellectualDao().clearRoutines()
+                                database.intellectualDao().clearSkillTimes()
+                                database.intellectualDao().clearSkillTimeTargets()
+                                database.intellectualDao().clearPermanentSkillTargets()
+                                database.intellectualDao().clearBooks()
+                                database.spiritualDao().clearRows()
+                                database.selfCareDao().clearRows()
+                            }
+                            val uid = FirebaseAuth.getInstance().currentUser?.uid
+                            if (uid != null) {
+                                try {
+                                    CloudSyncManager.syncNow(uid, database)
+                                    snackbar.showSnackbar("All activity data reset. Cloud backup cleared too.")
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar("Local activity data reset. Cloud backup could not be cleared: ${e.message ?: "sync error"}")
+                                }
+                            } else {
+                                snackbar.showSnackbar("All local activity data reset. Sign in to clear any cloud backup.")
+                            }
+                            showResetDialog = false
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar("Reset failed: ${e.message ?: "Please try again."}")
+                        } finally { resetBusy = false }
+                    }
+                }) { Text("Reset Data") }
+            },
+            dismissButton = { TextButton(enabled = !resetBusy, onClick = { showResetDialog = false }) { Text("Cancel") } }
         )
     }
 
