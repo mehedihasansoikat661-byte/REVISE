@@ -113,20 +113,44 @@ fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val routines by dao.getRoutines().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var title by remember { mutableStateOf("") }
+    var editingRoutineId by remember { mutableStateOf<Long?>(null) }
+    var pendingDeleteRoutineId by remember { mutableStateOf<Long?>(null) }
     IntellectualPage("Skill Development Routine", onBack) {
         Text("Add learning activities and tick them when completed.")
         OutlinedTextField(title, { title = it }, label = { Text("Routine activity") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Button(onClick = { scope.launch { dao.addRoutine(SkillRoutineEntity(title = title.trim())); title = "" } }, enabled = title.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("+ Add Routine") }
+        Button(onClick = {
+            scope.launch {
+                val id = editingRoutineId
+                if (id == null) dao.addRoutine(SkillRoutineEntity(title = title.trim()))
+                else dao.updateRoutine(id, title.trim())
+                title = ""
+                editingRoutineId = null
+            }
+        }, enabled = title.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            Text(if (editingRoutineId == null) "+ Add Routine" else "Update Routine")
+        }
         routines.forEach { item ->
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(item.completed, { checked -> scope.launch { dao.setRoutineCompleted(item.id, checked) } })
                     Text(item.title, Modifier.weight(1f))
-                    TextButton(onClick = { scope.launch { dao.deleteRoutine(item.id) } }) { Text("Delete") }
+                    TextButton(onClick = { editingRoutineId = item.id; title = item.title }) { Text("Edit") }
+                    TextButton(onClick = { pendingDeleteRoutineId = item.id }) { Text("Delete") }
                 }
             }
         }
         if (routines.isEmpty()) Text("No routine activities added yet.")
+    }
+    pendingDeleteRoutineId?.let { id ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteRoutineId = null },
+            title = { Text("Delete routine?") },
+            text = { Text("This routine activity will be permanently deleted.") },
+            confirmButton = {
+                TextButton(onClick = { scope.launch { dao.deleteRoutine(id) }; pendingDeleteRoutineId = null }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeleteRoutineId = null }) { Text("Cancel") } }
+        )
     }
 }
 
