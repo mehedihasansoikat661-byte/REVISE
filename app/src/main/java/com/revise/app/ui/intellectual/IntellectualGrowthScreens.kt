@@ -147,7 +147,7 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val h = hours.toIntOrNull()
     val m = minutes.toIntOrNull()
     val validTime = h != null && m != null && h >= 0 && m in 0..59 && (h > 0 || m > 0)
-    IntellectualPage("Skill Development Time Tracking", onBack) {
+    IntellectualPage("Skill Time Tracker", onBack) {
         Text("Enter your learning time manually.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(newSkill, { newSkill = it }, label = { Text("Add a new skill") }, modifier = Modifier.weight(1f), singleLine = true)
