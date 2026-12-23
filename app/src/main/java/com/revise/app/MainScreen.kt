@@ -155,6 +155,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         "Skill Learning Tracker" -> SkillLearningTrackerScreen(intellectualDao) { selectedIntellectualFeature = null }
                         "Skill Development Routine" -> SkillDevelopmentRoutineScreen(intellectualDao) { selectedIntellectualFeature = null }
                         "Skill Development Time Tracking" -> SkillDevelopmentTimeScreen(intellectualDao) { selectedIntellectualFeature = null }
+                        "Skill Development Time Target" -> { selectedIntellectualFeature = null; showSkillTimeTarget = true }
                         "Reading Books" -> BookReadingScreen(intellectualDao) { selectedIntellectualFeature = null }
                     }
                 }
@@ -250,6 +251,7 @@ private fun GrowthSectionScreen(
             "Skill Learning Tracker",
             "Skill Development Routine",
             "Skill Development Time Tracking",
+            "Skill Development Time Target",
             "Reading Books"
         )
         "Spiritual Growth" -> listOf(
@@ -297,6 +299,7 @@ private fun GrowthSectionScreen(
                             "Study Time Target" -> onStudyTargetClick()
                             "Study Routine" -> onStudyRoutineClick()
                             "Skill Learning Tracker", "Skill Development Routine", "Skill Development Time Tracking", "Reading Books" -> onIntellectualFeatureClick(activity)
+                            "Skill Development Time Target" -> onIntellectualFeatureClick(activity)
                             "Five Daily Prayers Tracker", "Tahajjud Tracker", "Quran Reading & Listening", "Hadith Reading" -> onSpiritualFeatureClick(activity)
                             "Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control" -> onSelfCareClick()
                         }
