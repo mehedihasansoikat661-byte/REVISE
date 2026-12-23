@@ -240,7 +240,7 @@ fun StudyTimeTargetScreen(
                 Button(onClick = {
                     scope.launch {
                         targetDao.deleteTarget(date)
-                        if (selectedDate == date) {
+                        if (targetDate == date) {
                             hours = ""
                             minutes = ""
                         }
