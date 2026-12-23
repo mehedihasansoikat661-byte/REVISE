@@ -30,6 +30,8 @@ interface IntellectualDao {
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveSkillTimeTarget(target:SkillTimeTargetEntity)
  @Query("DELETE FROM skill_time_targets WHERE targetDate=:date AND skill=:skill") suspend fun deleteSkillTimeTarget(date:String,skill:String)
  @Insert suspend fun addSkillTime(record:SkillTimeEntity)
+ @Query("UPDATE skill_time_records SET date=:date, skill=:skill, hours=:hours, minutes=:minutes WHERE id=:id") suspend fun updateSkillTime(id:Long,date:String,skill:String,hours:Int,minutes:Int)
+ @Query("DELETE FROM skill_time_records WHERE id=:id") suspend fun deleteSkillTime(id:Long)
  @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE") fun getBooks():Flow<List<BookEntity>>
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveBook(book:BookEntity)
  @Query("DELETE FROM books WHERE title=:title") suspend fun deleteBook(title:String)
