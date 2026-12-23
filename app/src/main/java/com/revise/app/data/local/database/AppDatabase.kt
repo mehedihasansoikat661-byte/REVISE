@@ -24,8 +24,8 @@ import com.revise.app.data.local.entity.SpiritualRecordEntity
 import com.revise.app.data.local.entity.SelfCareRecordEntity
 
 @Database(
-    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class, SpiritualRecordEntity::class, SelfCareRecordEntity::class],
-    version = 6,
+    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class, SpiritualRecordEntity::class, SelfCareRecordEntity::class, SkillTimeTargetEntity::class],
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -71,6 +71,12 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("CREATE TABLE IF NOT EXISTS self_care_records (date TEXT NOT NULL, activity TEXT NOT NULL, completed INTEGER NOT NULL, PRIMARY KEY(date, activity))")
+            }
+        }
+
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS skill_time_targets (targetDate TEXT NOT NULL, skill TEXT NOT NULL, hours INTEGER NOT NULL, minutes INTEGER NOT NULL, PRIMARY KEY(targetDate, skill))")
             }
         }
 
