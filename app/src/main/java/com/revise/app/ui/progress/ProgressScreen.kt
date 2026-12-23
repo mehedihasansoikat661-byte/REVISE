@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
@@ -145,11 +146,7 @@ fun ProgressScreen(
                     selfCare.map { it.date to it.completed }, 6, SelfCareInk,
                     listOf("Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control")
                 )
-                "Overall Performance" -> OverallDetail(
-                    studyMins, skillMins, targetCount, targets.size, activeDays, spiritualDone, weekSpiritual.size, careDone, weekCare.size,
-                    subjects.count { it.completed }, subjects.size, routines.count { it.completed }, routines.size,
-                    books.count { it.completed }, books.size
-                )
+                "Overall Performance" -> OverallDetail(study, skillTimes, targets, spiritual, selfCare, subjects, routines, books)
                 "Improvement Suggestions" -> SuggestionsDetail(
                     weekStudy.isNotEmpty(), targets.isNotEmpty() && targetCount < targets.size,
                     weekSkill.isNotEmpty(), spiritualRatio, weekSpiritual.isNotEmpty(), careRatio, weekSelfCareExists = weekCare.isNotEmpty()
@@ -518,23 +515,71 @@ private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: 
 
 @Composable
 private fun OverallDetail(
-    study: Int, skill: Int, targetMet: Int, targetTotal: Int, activeDays: Int,
-    spiritualDone: Int, spiritualTotal: Int, careDone: Int, careTotal: Int,
-    subjectDone: Int, subjectTotal: Int, routineDone: Int, routineTotal: Int, booksDone: Int, booksTotal: Int
+    studyRecords: List<StudyTimeEntity>,
+    skillRecords: List<SkillTimeEntity>,
+    targets: List<StudyTargetEntity>,
+    spiritualRecords: List<SpiritualRecordEntity>,
+    careRecords: List<SelfCareRecordEntity>,
+    subjects: List<StudySubjectEntity>,
+    routines: List<SkillRoutineEntity>,
+    books: List<BookEntity>
 ) {
+    var period by remember { mutableStateOf("Weekly") }
+    val today = LocalDate.now()
+    val start = when (period) {
+        "Daily" -> today
+        "Monthly" -> today.withDayOfMonth(1)
+        else -> today.with(DayOfWeek.MONDAY)
+    }
+    val end = today
+    fun inSelectedPeriod(date: String): Boolean {
+        val parsed = parseDate(date) ?: return false
+        return !parsed.isBefore(start) && !parsed.isAfter(end)
+    }
+    val study = studyRecords.filter { inSelectedPeriod(it.date) }.sumOf { it.hours * 60 + it.minutes }
+    val skill = skillRecords.filter { inSelectedPeriod(it.date) }.sumOf { it.hours * 60 + it.minutes }
+    val periodTargets = targets.filter { inSelectedPeriod(it.targetDate) }
+    val targetMet = periodTargets.count { target ->
+        val actual = studyRecords.firstOrNull { it.date == target.targetDate }
+        actual != null && actual.hours * 60 + actual.minutes >= target.hours * 60 + target.minutes
+    }
+    val spiritualDone = spiritualRecords.count { inSelectedPeriod(it.date) && it.completed }
+    val careDone = careRecords.count { inSelectedPeriod(it.date) && it.completed }
+    val daysCount = (java.time.temporal.ChronoUnit.DAYS.between(start, end).toInt() + 1).coerceAtLeast(1)
+    val spiritualTotal = daysCount * 9
+    val careTotal = daysCount * 6
+    val activeDays = (studyRecords.filter { inSelectedPeriod(it.date) }.map { it.date } +
+        skillRecords.filter { inSelectedPeriod(it.date) }.map { it.date } +
+        spiritualRecords.filter { inSelectedPeriod(it.date) }.map { it.date } +
+        careRecords.filter { inSelectedPeriod(it.date) }.map { it.date }).distinct().size
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("Last 7 days", color = Color.Gray, fontSize = 12.sp)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Daily", "Weekly", "Monthly").forEach { item ->
+                FilterChip(selected = period == item, onClick = { period = item }, label = { Text(item) })
+            }
+        }
+        Text(
+            when (period) {
+                "Daily" -> today.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
+                "Monthly" -> today.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+                else -> "This week · ${start.format(DateTimeFormatter.ofPattern("dd MMM"))} – ${end.format(DateTimeFormatter.ofPattern("dd MMM"))}"
+            },
+            color = Color.Gray,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Metric("Study Time", formatMinutes(study), Modifier.weight(1f))
             Metric("Skill Time", formatMinutes(skill), Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Metric("Active Days", "$activeDays / 7", Modifier.weight(1f))
-            Metric("Study Targets", "$targetMet / $targetTotal", Modifier.weight(1f))
+            Metric("Active Days", "$activeDays / $daysCount", Modifier.weight(1f))
+            Metric("Study Targets", "$targetMet / ${periodTargets.size}", Modifier.weight(1f))
         }
         Text("Growth Reports", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
-        Report("Personal Growth", "Study time: ${formatMinutes(study)}", "Study targets: $targetMet / $targetTotal", ratio(targetMet, targetTotal), "Subject checklist: $subjectDone / $subjectTotal")
-        Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Routines completed: $routineDone / $routineTotal", ratio(routineDone, routineTotal), "Books completed: $booksDone / $booksTotal")
+        Report("Personal Growth", "Study time: ${formatMinutes(study)}", "Study targets: $targetMet / ${periodTargets.size}", ratio(targetMet, periodTargets.size), "Subject checklist: ${subjects.count { it.completed }} / ${subjects.size}")
+        Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Routines completed: ${routines.count { it.completed }} / ${routines.size}", ratio(routines.count { it.completed }, routines.size), "Books completed: ${books.count { it.completed }} / ${books.size}")
         Report("Spiritual Growth", "Completed: $spiritualDone / $spiritualTotal", "Saved activity records", ratio(spiritualDone, spiritualTotal), "Prayers, Tahajjud, Quran and Hadith")
         Report("Self-Care", "Completed: $careDone / $careTotal", "Saved habit records", ratio(careDone, careTotal), "Sleep, water, hygiene, exercise and self-control")
     }
