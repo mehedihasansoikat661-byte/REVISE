@@ -168,7 +168,7 @@ fun ProfileScreen() {
                     },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF1877F2)
+                    color = Navy
                 )
             }
         }
