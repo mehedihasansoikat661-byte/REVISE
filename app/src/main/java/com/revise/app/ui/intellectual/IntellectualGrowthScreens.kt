@@ -85,12 +85,17 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
+    var newSkill by remember { mutableStateOf("") }
     val validDate = try { LocalDate.parse(date); true } catch (_: DateTimeParseException) { false }
     val h = hours.toIntOrNull()
     val m = minutes.toIntOrNull()
     val validTime = h != null && m != null && h >= 0 && m in 0..59 && (h > 0 || m > 0)
     IntellectualPage("Skill Development Time Tracking", onBack) {
         Text("Enter your learning time manually.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(newSkill, { newSkill = it }, label = { Text("Add a new skill") }, modifier = Modifier.weight(1f), singleLine = true)
+            OutlinedButton(onClick = { scope.launch { val value = newSkill.trim(); if (value.isNotEmpty()) { dao.addSkill(SkillEntity(value)); skill = value; newSkill = "" } } }, enabled = newSkill.trim().isNotEmpty()) { Text("Add") }
+        }
         OutlinedTextField(date, { date = it }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (skills.isEmpty()) {
             OutlinedTextField(skill, { skill = it }, label = { Text("Skill name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
