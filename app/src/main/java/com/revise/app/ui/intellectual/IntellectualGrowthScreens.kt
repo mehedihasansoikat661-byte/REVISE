@@ -33,17 +33,74 @@ fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    IntellectualPage("Skill Learning Tracker", onBack) {
-        OutlinedTextField(name, { name = it }, label = { Text("Skill name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    var editingSkill by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf("") }
+
+    IntellectualPage("Add a Skill", onBack) {
+        OutlinedTextField(name, { name = it; message = "" }, label = { Text("Skill name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { scope.launch { dao.addSkill(SkillEntity(name.trim(), note.trim())); name = ""; note = "" } }, enabled = name.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("+ Add Skill") }
+        Button(
+            onClick = {
+                val newName = name.trim()
+                val oldName = editingSkill
+                scope.launch {
+                    if (oldName == null) {
+                        if (skills.any { it.name.equals(newName, ignoreCase = true) }) {
+                            message = "This skill already exists."
+                        } else {
+                            dao.addSkill(SkillEntity(newName, note.trim()))
+                            message = "Skill added."
+                            name = ""
+                            note = ""
+                        }
+                    } else if (oldName != newName && skills.any { it.name.equals(newName, ignoreCase = true) }) {
+                        message = "A skill with this name already exists."
+                    } else {
+                        dao.updateSkill(oldName, newName, note.trim())
+                        if (oldName != newName) {
+                            dao.renameSkillTimeRecords(oldName, newName)
+                            dao.renameSkillTimeTargets(oldName, newName)
+                            dao.renamePermanentSkillTarget(oldName, newName)
+                        }
+                        editingSkill = null
+                        name = ""
+                        note = ""
+                        message = "Skill updated."
+                    }
+                }
+            },
+            enabled = name.trim().isNotEmpty(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (editingSkill == null) "+ Add New Skill" else "Update Skill") }
+        if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(16.dp))
         Text("My Skills", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         skills.forEach { skill ->
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(skill.name, fontWeight = FontWeight.SemiBold); if (skill.note.isNotBlank()) Text(skill.note) }
-                    TextButton(onClick = { scope.launch { dao.deleteSkill(skill.name) } }) { Text("Delete") }
+                    Column(Modifier.weight(1f)) {
+                        Text(skill.name, fontWeight = FontWeight.SemiBold)
+                        if (skill.note.isNotBlank()) Text(skill.note, style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = {
+                        editingSkill = skill.name
+                        name = skill.name
+                        note = skill.note
+                        message = ""
+                    }) { Text("Edit") }
+                    TextButton(onClick = {
+                        scope.launch {
+                            dao.deleteSkillTimeRecords(skill.name)
+                            dao.deleteSkillTimeTargets(skill.name)
+                            dao.deletePermanentSkillTarget(skill.name)
+                            dao.deleteSkill(skill.name)
+                            if (editingSkill == skill.name) {
+                                editingSkill = null
+                                name = ""
+                                note = ""
+                            }
+                        }
+                    }) { Text("Delete") }
                 }
             }
         }
