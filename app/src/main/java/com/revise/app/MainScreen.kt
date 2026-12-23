@@ -69,7 +69,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         bottomBar = {
             NavigationBar {
                 val tabs = listOf("Home", "Progress", "Profile", "Settings")
-                val icons = listOf("⌂", "▥", "●", "⚙")
+                val icons = listOf("⌂", "⌂", "●", "⚙")
 
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
