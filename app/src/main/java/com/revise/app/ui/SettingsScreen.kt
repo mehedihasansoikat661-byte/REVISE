@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.google.firebase.auth.FirebaseAuth
+import com.revise.app.data.remote.CloudSyncManager
 import com.revise.app.ui.DeveloperCredit
 import com.revise.app.data.backup.BackupManager
 import com.revise.app.data.local.database.AppDatabase
@@ -38,6 +40,9 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
     var minute by remember { mutableIntStateOf(prefs.getInt("daily_reminder_minute", 0)) }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var cloudBusy by remember { mutableStateOf(false) }
+    var cloudMessage by remember { mutableStateOf("") }
+    var autoCloudSync by remember { mutableStateOf(prefs.getBoolean("cloud_auto_sync", false)) }
     var infoDialog by remember { mutableStateOf<String?>(null) }
 
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -93,7 +98,62 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
                     if (busy) { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
             }
-            SettingsOption("Cloud Sync", "Not enabled — use Backup & Restore to keep a copy of your records.", onClick = { infoDialog = "sync" })
+            Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(17.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Cloud Sync", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("Sync your REVISE records with your signed-in Google account.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = autoCloudSync,
+                            enabled = !cloudBusy,
+                            onCheckedChange = { enabled ->
+                                autoCloudSync = enabled
+                                prefs.edit().putBoolean("cloud_auto_sync", enabled).apply()
+                                cloudMessage = if (enabled) "Automatic sync is on. New record changes will sync while REVISE is open." else "Automatic sync is off."
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(enabled = !cloudBusy, onClick = {
+                            val uid = FirebaseAuth.getInstance().currentUser?.uid
+                            if (uid == null) cloudMessage = "Sign in with Google before syncing."
+                            else scope.launch {
+                                cloudBusy = true
+                                try {
+                                    CloudSyncManager.syncNow(uid, database)
+                                    cloudMessage = "Cloud sync completed successfully."
+                                } catch (e: Exception) {
+                                    cloudMessage = "Cloud sync failed: " + (e.message ?: "Please try again.")
+                                } finally { cloudBusy = false }
+                            }
+                        }) { Text("Sync Now") }
+                        OutlinedButton(enabled = !cloudBusy, onClick = {
+                            val uid = FirebaseAuth.getInstance().currentUser?.uid
+                            if (uid == null) cloudMessage = "Sign in with Google before restoring."
+                            else scope.launch {
+                                cloudBusy = true
+                                try {
+                                    CloudSyncManager.restoreFromCloud(uid, database)
+                                    cloudMessage = "Cloud records restored successfully."
+                                } catch (e: Exception) {
+                                    cloudMessage = "Cloud restore failed: " + (e.message ?: "Please try again.")
+                                } finally { cloudBusy = false }
+                            }
+                        }) { Text("Restore Cloud") }
+                    }
+                    if (cloudBusy) {
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    if (cloudMessage.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(cloudMessage, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
             Card(Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(17.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -151,10 +211,10 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
     infoDialog?.let { key ->
         val (title, message) = when (key) {
             "account" -> "Account & Security" to "REVISE uses Google Sign-in. You can review your signed-in account from the Profile tab. There is no Guest Mode."
-            "sync" -> "Cloud Sync" to "Automatic cloud sync is not enabled. Your records stay in the app's local database. Create a backup file and keep it somewhere safe to protect your records."
+            "sync" -> "Cloud Sync" to "Use Sync Now to upload your records to your Google account, or Restore Cloud to replace local records with the cloud backup. Automatic sync uploads changes made while REVISE is open."
             "motivation" -> "Daily Motivation" to "The Home screen displays one rotating motivational item when you open the app: a quote, a Bengali quote, a Quranic verse with translation and reference, or a motivational tip."
             "language" -> "Language" to "The app interface is currently available in English."
-            "privacy" -> "Privacy Information" to "Your growth records are stored locally on this device. Google Sign-in is used for account authentication. REVISE does not currently provide automatic cloud sync. Use Backup & Restore to export or restore your records. Keep backup files private because they contain your personal records."
+            "privacy" -> "Privacy Information" to "Your growth records are stored locally and can be synced to your signed-in Google account using Cloud Sync. Keep backup files private because they contain your personal records."
             else -> "About REVISE" to "REVISE\nRevise Yourself. Redefine Your Future.\n\nPersonal Growth & Life Management App\n\nDeveloped by MD. Mehedi Hasan Ibna Mahbub"
         }
         AlertDialog(
