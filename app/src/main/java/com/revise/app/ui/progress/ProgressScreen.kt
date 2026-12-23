@@ -13,8 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -164,8 +164,8 @@ private fun GrowthCard(title: String, bg: Color, ink: Color, modifier: Modifier,
             when (icon) {
                 "study" -> ThreeBarsIcon(ink, Modifier.size(30.dp))
                 "brain" -> Icon(Icons.Outlined.Psychology, null, tint = ink, modifier = Modifier.size(30.dp))
-                "moon" -> Icon(Icons.Filled.Nightlight, null, tint = ink, modifier = Modifier.size(30.dp))
-                else -> Icon(Icons.Filled.Favorite, null, tint = ink, modifier = Modifier.size(30.dp))
+                "moon" -> CrescentStarIcon(ink, Modifier.size(30.dp))
+                else -> HeartPulseIcon(ink, Modifier.size(30.dp))
             }
             Text(title, color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp)
         }
@@ -729,4 +729,46 @@ private fun formatMinutes(total: Int): String {
     val h = total / 60
     val m = total % 60
     return if (h == 0) "${m}m" else "${h}h ${m}m"
+}
+
+
+@Composable
+private fun CrescentStarIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val moon = Path().apply {
+            moveTo(size.width * .68f, size.height * .10f)
+            cubicTo(size.width * .25f, size.height * .10f, size.width * .10f, size.height * .78f, size.width * .52f, size.height * .90f)
+            cubicTo(size.width * .73f, size.height * .95f, size.width * .91f, size.height * .77f, size.width * .92f, size.height * .56f)
+            cubicTo(size.width * .78f, size.height * .73f, size.width * .55f, size.height * .65f, size.width * .48f, size.height * .45f)
+            cubicTo(size.width * .42f, size.height * .28f, size.width * .53f, size.height * .13f, size.width * .68f, size.height * .10f)
+        }
+        drawPath(moon, color, style = Stroke(width = size.width * .085f, cap = StrokeCap.Round))
+        val cx = size.width * .80f
+        val cy = size.height * .18f
+        drawLine(color, Offset(cx, cy - size.height * .10f), Offset(cx, cy + size.height * .10f), size.width * .07f, cap = StrokeCap.Round)
+        drawLine(color, Offset(cx - size.width * .09f, cy), Offset(cx + size.width * .09f, cy), size.width * .07f, cap = StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun HeartPulseIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val heart = Path().apply {
+            moveTo(size.width * .50f, size.height * .88f)
+            cubicTo(size.width * .39f, size.height * .76f, size.width * .12f, size.height * .55f, size.width * .12f, size.height * .34f)
+            cubicTo(size.width * .12f, size.height * .12f, size.width * .39f, size.height * .08f, size.width * .50f, size.height * .28f)
+            cubicTo(size.width * .61f, size.height * .08f, size.width * .88f, size.height * .12f, size.width * .88f, size.height * .34f)
+            cubicTo(size.width * .88f, size.height * .55f, size.width * .61f, size.height * .76f, size.width * .50f, size.height * .88f)
+        }
+        drawPath(heart, color, style = Stroke(width = size.width * .085f, cap = StrokeCap.Round))
+        val pulse = Path().apply {
+            moveTo(size.width * .20f, size.height * .51f)
+            lineTo(size.width * .38f, size.height * .51f)
+            lineTo(size.width * .46f, size.height * .38f)
+            lineTo(size.width * .55f, size.height * .63f)
+            lineTo(size.width * .64f, size.height * .45f)
+            lineTo(size.width * .79f, size.height * .45f)
+        }
+        drawPath(pulse, color, style = Stroke(width = size.width * .075f, cap = StrokeCap.Round))
+    }
 }
