@@ -62,7 +62,7 @@ object BackupManager {
         val routines = root.getJSONArray("skillRoutines").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SkillRoutineEntity(o.getLong("id"),o.getString("title"),o.getBoolean("completed")) } }
         val skillTimes = root.getJSONArray("skillTimes").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SkillTimeEntity(o.getLong("id"),o.getString("date"),o.getString("skill"),o.getInt("hours"),o.getInt("minutes")) } }
         val skillTargets = root.optJSONArray("skillTimeTargets")?.let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SkillTimeTargetEntity(o.getString("targetDate"),o.getString("skill"),o.getInt("hours"),o.getInt("minutes")) } } ?: emptyList()
-        val books.let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); BookEntity(o.getString("title"),o.getString("author"),o.getString("category"),o.getInt("currentPage"),o.getInt("totalPages"),o.getBoolean("completed")) } }
+        val books = root.getJSONArray("books").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); BookEntity(o.getString("title"),o.getString("author"),o.getString("category"),o.getInt("currentPage"),o.getInt("totalPages"),o.getBoolean("completed")) } }
         val spiritual = root.getJSONArray("spiritualRecords").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SpiritualRecordEntity(o.getString("date"),o.getString("activity"),o.getBoolean("completed")) } }
         val selfCare = root.getJSONArray("selfCareRecords").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SelfCareRecordEntity(o.getString("date"),o.getString("activity"),o.getBoolean("completed")) } }
 
