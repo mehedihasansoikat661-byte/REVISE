@@ -20,6 +20,7 @@ import com.revise.app.data.local.entity.SkillRoutineEntity
 import com.revise.app.data.local.entity.SkillTimeEntity
 import com.revise.app.data.local.entity.BookEntity
 import com.revise.app.data.local.entity.SkillTimeTargetEntity
+import com.revise.app.data.local.entity.SkillPermanentTargetEntity
 import com.revise.app.data.local.entity.SpiritualRecordEntity
 import com.revise.app.data.local.entity.SelfCareRecordEntity
 
