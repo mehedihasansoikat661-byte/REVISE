@@ -165,6 +165,8 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
     var hours by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var editingRecordId by remember { mutableStateOf<Long?>(null) }
+    var pendingDeleteRecordId by remember { mutableStateOf<Long?>(null) }
     val validDate = try { LocalDate.parse(date); true } catch (_: DateTimeParseException) { false }
     val h = hours.toIntOrNull()
     val m = minutes.toIntOrNull()
@@ -202,15 +204,18 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
             Button(
                 onClick = {
                     scope.launch {
-                        dao.addSkillTime(SkillTimeEntity(date = date, skill = skill, hours = h!!, minutes = m!!))
-                        message = "Learning time saved."
+                        val id = editingRecordId
+                        if (id == null) dao.addSkillTime(SkillTimeEntity(date = date, skill = skill, hours = h!!, minutes = m!!))
+                        else dao.updateSkillTime(id, date, skill, h!!, m!!)
+                        editingRecordId = null
+                        message = if (id == null) "Learning time saved." else "Learning time updated."
                         hours = ""
                         minutes = ""
                     }
                 },
                 enabled = validDate && validTime && skills.any { it.name == skill },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save Learning Time") }
+            ) { Text(if (editingRecordId == null) "Save Learning Time" else "Update Learning Time") }
             if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         }
 
@@ -220,11 +225,35 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column { Text(record.skill, fontWeight = FontWeight.Medium); Text(record.date, style = MaterialTheme.typography.bodySmall) }
-                    Text("${record.hours}h ${record.minutes}m")
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("${record.hours}h ${record.minutes}m")
+                        Row {
+                            TextButton(onClick = {
+                                editingRecordId = record.id
+                                date = record.date
+                                skill = record.skill
+                                hours = record.hours.toString()
+                                minutes = record.minutes.toString()
+                                message = ""
+                            }) { Text("Edit") }
+                            TextButton(onClick = { pendingDeleteRecordId = record.id }) { Text("Delete") }
+                        }
+                    }
                 }
             }
         }
         if (records.isEmpty()) Text("No learning records yet.")
+    }
+    pendingDeleteRecordId?.let { id ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteRecordId = null },
+            title = { Text("Delete learning record?") },
+            text = { Text("This learning-time record will be permanently deleted.") },
+            confirmButton = {
+                TextButton(onClick = { scope.launch { dao.deleteSkillTime(id) }; pendingDeleteRecordId = null }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeleteRecordId = null }) { Text("Cancel") } }
+        )
     }
 }
 
