@@ -56,10 +56,36 @@ fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val routines by dao.getRoutines().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var title by remember { mutableStateOf("") }
+    var routineMessage by remember { mutableStateOf("") }
+    var isAddingRoutine by remember { mutableStateOf(false) }
     IntellectualPage("Skill Development Routine", onBack) {
         Text("Add learning activities and tick them when completed.")
-        OutlinedTextField(title, { title = it }, label = { Text("Routine activity") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Button(onClick = { scope.launch { dao.addRoutine(SkillRoutineEntity(title = title.trim())); title = "" } }, enabled = title.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("+ Add Routine") }
+        OutlinedTextField(title, { title = it; routineMessage = "" }, label = { Text("Routine activity") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Button(
+            onClick = {
+                val routineTitle = title.trim()
+                if (routineTitle.isNotEmpty() && !isAddingRoutine) {
+                    scope.launch {
+                        isAddingRoutine = true
+                        routineMessage = ""
+                        try {
+                            dao.addRoutine(SkillRoutineEntity(title = routineTitle))
+                            title = ""
+                            routineMessage = "Routine added successfully."
+                        } catch (_: Exception) {
+                            routineMessage = "Could not add routine. Please try again."
+                        } finally {
+                            isAddingRoutine = false
+                        }
+                    }
+                }
+            },
+            enabled = title.trim().isNotEmpty() && !isAddingRoutine,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (isAddingRoutine) "Adding..." else "+ Add Routine") }
+        if (routineMessage.isNotBlank()) {
+            Text(routineMessage, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
+        }
         routines.forEach { item ->
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -85,10 +111,14 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
+    var isSavingTime by remember { mutableStateOf(false) }
+    LaunchedEffect(skills) {
+        if (skill.isBlank() && skills.isNotEmpty()) skill = skills.first().name
+    }
     val validDate = try { LocalDate.parse(date); true } catch (_: DateTimeParseException) { false }
-    val h = hours.toIntOrNull()
-    val m = minutes.toIntOrNull()
-    val validTime = h != null && m != null && h >= 0 && m in 0..59 && (h > 0 || m > 0)
+    val h = hours.toIntOrNull() ?: 0
+    val m = minutes.toIntOrNull() ?: 0
+    val validTime = h >= 0 && m in 0..59 && (h > 0 || m > 0)
     IntellectualPage("Skill Development Time Tracking", onBack) {
         Text("Enter your learning time manually.")
         OutlinedTextField(date, { date = it }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -106,7 +136,28 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
             OutlinedTextField(hours, { hours = it.filter(Char::isDigit).take(3) }, label = { Text("Hours") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
             OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(2) }, label = { Text("Minutes") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
         }
-        Button(onClick = { scope.launch { dao.addSkillTime(SkillTimeEntity(date = date, skill = skill.trim(), hours = h!!, minutes = m!!)); message = "Learning time saved."; hours = ""; minutes = "" } }, enabled = validDate && validTime && skill.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Save Learning Time") }
+        Button(
+            onClick = {
+                if (!isSavingTime) {
+                    scope.launch {
+                        isSavingTime = true
+                        message = ""
+                        try {
+                            dao.addSkillTime(SkillTimeEntity(date = date, skill = skill.trim(), hours = h, minutes = m))
+                            message = "Learning time saved successfully."
+                            hours = ""
+                            minutes = ""
+                        } catch (_: Exception) {
+                            message = "Could not save learning time. Please check the details and try again."
+                        } finally {
+                            isSavingTime = false
+                        }
+                    }
+                }
+            },
+            enabled = validDate && validTime && skill.trim().isNotEmpty() && !isSavingTime,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (isSavingTime) "Saving..." else "Save Learning Time") }
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(16.dp))
         Text("Learning History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
