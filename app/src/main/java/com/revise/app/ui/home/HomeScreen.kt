@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -104,7 +105,7 @@ fun HomeScreen(
                 Text(greeting, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Navy)
                 Text("Welcome back to REVISE", fontSize = 14.sp, color = Color(0xFF778096), modifier = Modifier.padding(top = 3.dp))
             }
-            Text("👤", fontSize = 23.sp, modifier = Modifier.clickable(onClick = onProfileClick).padding(8.dp))
+            Icon(Icons.Outlined.AccountCircle, contentDescription = "Profile", tint = Navy, modifier = Modifier.clickable(onClick = onProfileClick).padding(8.dp).size(28.dp))
         }
 
         Spacer(Modifier.height(18.dp))
