@@ -123,6 +123,7 @@ fun ProgressScreen(
         selfCareDone.toFloat() / rangedSelfCare.size
     val completedRoutines = routines.count { it.completed }
     val completedBooks = books.count { it.completed }
+    val chartDates = (0 until rangeDays.toInt()).map { rangeStart.plusDays(it.toLong()).toString() }
     val history = buildList {
         rangedStudy.forEach {
             add(HistoryEntry(it.date, "Personal Growth", "Study time: ${it.hours}h ${it.minutes}m", true))
@@ -168,8 +169,13 @@ fun ProgressScreen(
                 "Track your growth and performance",
                 fontSize = 13.sp,
                 color = Color.Gray,
-                modifier = Modifier.padding(top = 5.dp, bottom = 18.dp)
+                modifier = Modifier.padding(top = 5.dp, bottom = 12.dp)
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 14.dp)) {
+                listOf("Daily", "Weekly", "Monthly").forEach { range ->
+                    FilterChip(selected = selectedRange == range, onClick = { selectedRange = range }, label = { Text(range) })
+                }
+            }
             tiles.chunked(2).forEach { rowTiles ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -271,18 +277,12 @@ fun ProgressScreen(
                     DetailMetric("Target Hours", formatMinutes(studyTargetMinutes))
                     DetailMetric("Actual Hours", formatMinutes(studyMinutes))
                     DetailMetric("Targets Achieved", "${targetMet} / ${rangedTargets.size}")
-                    DetailProgress("Target vs Actual", studyPercent)
-                    Text(
-                        "Study subject list: ${subjects.size}",
-                        color = Navy,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 10.dp)
-                    )
-                    if (rangedTargets.isNotEmpty() && studyPercent >= 1f) {
-                        SuggestionCard("Excellent! You achieved your study target for this period. Keep this consistency.")
-                    } else if (rangedTargets.isNotEmpty()) {
-                        SuggestionCard("নিজের ভবিষ্যৎ নিয়ে সত্যিই চিন্তিত হলে অবহেলা বন্ধ করো। সময় নষ্টের মূল্য একদিন তোমাকেই দিতে হবে—এখনই কাজে প্রমাণ দাও।")
-                    }
+                    LineChartCard("Study — Target vs Actual", chartDates.map { date ->
+                        ChartPoint(dateLabel(date), rangedStudy.filter { it.date == date }.sumOf { it.hours * 60 + it.minutes } / 60f,
+                            rangedTargets.firstOrNull { it.targetDate == date }?.let { it.hours + it.minutes / 60f })
+                    }, "Actual", "Target", PersonalInk)
+                    Text("Study subject list: ${subjects.size}", color = Navy, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+                    SuggestionCard("Study", studySuggestion(rangedStudy.isNotEmpty(), rangedTargets.isNotEmpty(), targetMet, rangedTargets.size), PersonalBg, PersonalInk)
                 }
                 "Intellectual Growth" -> {
                     DetailMetric("Skill Learning Time", formatMinutes(skillMinutes))
