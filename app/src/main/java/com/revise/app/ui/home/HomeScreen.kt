@@ -8,8 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -139,8 +139,8 @@ fun HomeScreen(
             QuickAccessCard("Intellectual Growth", Icons.Outlined.Psychology, IntellectualBg, IntellectualInk, onIntellectualGrowthClick, false, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickAccessCard("Spiritual Growth", Icons.Outlined.FavoriteBorder, SpiritualBg, SpiritualInk, onSpiritualGrowthClick, false, Modifier.weight(1f))
-            QuickAccessCard("Self-Care", Icons.Outlined.AutoAwesome, SelfCareBg, SelfCareInk, onSelfCareClick, false, Modifier.weight(1f))
+            QuickAccessCard("Spiritual Growth", Icons.Filled.Nightlight, SpiritualBg, SpiritualInk, onSpiritualGrowthClick, false, Modifier.weight(1f))
+            QuickAccessCard("Self-Care", Icons.Filled.Favorite, SelfCareBg, SelfCareInk, onSelfCareClick, false, Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
     }
