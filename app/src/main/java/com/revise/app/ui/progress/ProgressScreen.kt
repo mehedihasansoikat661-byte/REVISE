@@ -289,40 +289,31 @@ fun ProgressScreen(
                     DetailMetric("Skill Sessions", rangedSkillTimes.size.toString())
                     DetailMetric("Completed Routines", "$completedRoutines / ${routines.size}")
                     DetailMetric("Books Completed", "$completedBooks / ${books.size}")
-                    SuggestionCard(
-                        if (rangedSkillTimes.isEmpty()) "Record your skill-learning time to start tracking progress."
-                        else "শুধু পরিকল্পনা করে সময় নষ্ট করো না। দক্ষতা অর্জন করতে চাইলে অলসতা বাদ দিয়ে কাজে নামো।"
-                    )
+                    LineChartCard("Skills — Actual Learning Time", chartDates.map { date ->
+                        ChartPoint(dateLabel(date), rangedSkillTimes.filter { it.date == date }.sumOf { it.hours * 60 + it.minutes } / 60f)
+                    }, "Actual", null, IntellectualInk,
+                        "Skill time targets are not currently saved in the app, so no target line is invented.")
+                    SuggestionCard("Skills", skillsSuggestion(rangedSkillTimes.isNotEmpty(), skillMinutes, completedRoutines, routines.size), IntellectualBg, IntellectualInk)
                 }
                 "Spiritual Growth" -> {
                     DetailMetric("Completed Activities", "$spiritualDone / ${rangedSpiritual.size}")
-                    DetailProgress("Completion", spiritualPercent)
-                    SuggestionCard(
-                        when {
-                            rangedSpiritual.isEmpty() -> "এই সময়ের ইবাদতের রেকর্ড পাওয়া যায়নি। নিয়মিত ট্র্যাকার আপডেট করো।"
-                            spiritualPercent >= 1f -> "আলহামদুলিল্লাহ, এই সময়ের আমলগুলো সুন্দরভাবে সম্পন্ন করেছ। আল্লাহর সন্তুষ্টির জন্য এই ধারাবাহিকতা বজায় রাখো।"
-                            else -> "কিছু আমল সম্পন্ন হয়েছে, আলহামদুলিল্লাহ। ইবাদতে আরও নিয়মিত হওয়ার চেষ্টা করো।"
-                        }
-                    )
+                    BarChartCard("Spiritual — Completed / Total", chartDates.map { date ->
+                        ChartPoint(dateLabel(date), rangedSpiritual.count { it.date == date && it.completed }.toFloat(), 9f)
+                    }, SpiritualInk)
+                    SuggestionCard("Spiritual", spiritualSuggestion(rangedSpiritual.isNotEmpty(), spiritualPercent), SpiritualBg, SpiritualInk)
                 }
                 "Self-Care" -> {
                     DetailMetric("Completed Habits", "$selfCareDone / ${rangedSelfCare.size}")
-                    DetailProgress("Completion", selfCarePercent)
-                    SuggestionCard(
-                        when {
-                            rangedSelfCare.isEmpty() -> "এই সময়ের Self-Care রেকর্ড পাওয়া যায়নি। প্রতিদিনের অভ্যাসগুলো ট্র্যাক করো।"
-                            selfCarePercent >= 1f -> "দারুণ! নিজের যত্নের অভ্যাসগুলো বজায় রাখো।"
-                            else -> "কিছু অভ্যাস মেনেছ, কিন্তু ধারাবাহিকতা এখনও দুর্বল। নিজের প্রতি দায়িত্বশীল হও।"
-                        }
-                    )
+                    BarChartCard("Self-care — Completed / Total", chartDates.map { date ->
+                        ChartPoint(dateLabel(date), rangedSelfCare.count { it.date == date && it.completed }.toFloat(), 6f)
+                    }, SelfCareInk)
+                    SuggestionCard("Self-care", selfCareSuggestion(rangedSelfCare.isNotEmpty(), selfCarePercent), SelfCareBg, SelfCareInk)
                 }
                 "Improvement Suggestions" -> {
-                    if (rangedStudy.isEmpty()) SuggestionCard("পড়াশোনায় নিয়মিত রেকর্ড রাখো, যাতে নিজের অগ্রগতি বুঝতে পারো।")
-                    else if (rangedTargets.isNotEmpty() && targetMet < rangedTargets.size) SuggestionCard("নিজের ভবিষ্যৎ নিয়ে সত্যিই চিন্তিত হলে অবহেলা বন্ধ করো। সময় নষ্টের মূল্য একদিন তোমাকেই দিতে হবে—এখনই কাজে প্রমাণ দাও।")
-                    else SuggestionCard("আলহামদুলিল্লাহ, ভালো অগ্রগতি। ধারাবাহিকতা ধরে রাখো এবং পরবর্তী লক্ষ্য নির্ধারণ করো।")
-                    if (rangedSkillTimes.isEmpty()) SuggestionCard("দক্ষতা বাড়াতে নিয়মিত অনুশীলনের সময় নির্ধারণ করো।")
-                    if (spiritualPercent < 1f) SuggestionCard("ইবাদতে আরও যত্নবান ও নিয়মিত হওয়ার চেষ্টা করো। আল্লাহর সন্তুষ্টিকে প্রাধান্য দাও।")
-                    if (selfCarePercent < 1f) SuggestionCard("নিজের যত্নে অবহেলা বন্ধ করো। নিজের জীবনকে সুশৃঙ্খল করার দায়িত্ব তোমারই।")
+                    SuggestionCard("Study", studySuggestion(rangedStudy.isNotEmpty(), rangedTargets.isNotEmpty(), targetMet, rangedTargets.size), PersonalBg, PersonalInk)
+                    SuggestionCard("Skills", skillsSuggestion(rangedSkillTimes.isNotEmpty(), skillMinutes, completedRoutines, routines.size), IntellectualBg, IntellectualInk)
+                    SuggestionCard("Spiritual", spiritualSuggestion(rangedSpiritual.isNotEmpty(), spiritualPercent), SpiritualBg, SpiritualInk)
+                    SuggestionCard("Self-care", selfCareSuggestion(rangedSelfCare.isNotEmpty(), selfCarePercent), SelfCareBg, SelfCareInk)
                 }
                 "Activity History" -> {
                     Text("Latest activity records", color = Color.Gray, fontSize = 12.sp)
