@@ -72,7 +72,7 @@ fun ProgressScreen(
     val targets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
     val subjects by studySubjectDao.getAllSubjects().collectAsState(initial = emptyList())
     val skillTimes by intellectualDao.getSkillTimeRecords().collectAsState(initial = emptyList())
-    val skillTargets by intellectualDao.getPermanentSkillTargets().collectAsState(initial = emptyList())
+    val skillTargets by intellectualDao.getSkillTimeTargets().collectAsState(initial = emptyList())
     val routines by intellectualDao.getRoutines().collectAsState(initial = emptyList())
     val books by intellectualDao.getBooks().collectAsState(initial = emptyList())
     val spiritual by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
@@ -136,7 +136,7 @@ fun ProgressScreen(
                     title = page, records = skillTimes.groupBy { it.date }.map { (date, rows) -> date to rows.sumOf { it.hours * 60 + it.minutes } },
                     targetRecords = emptyMap(),
                     accent = IntellectualInk, targetAvailable = skillTargets.isNotEmpty(),
-                    permanentTargetMins = skillTargets.sumOf { it.hours * 60 + it.minutes }
+                    permanentTargetMins = null
                 )
                 "Spiritual Growth" -> CompletionDetail(
                     spiritual.map { it.date to it.completed }, 9, SpiritualInk,
@@ -320,7 +320,7 @@ private fun GrowthChartDetail(
                         Text(goalSelected?.let { formatMinutes(it) } ?: "Not set", color = TargetBlue, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (!targetAvailable) Text("Set permanent targets for your skills to compare target time with actual learning time.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                if (!targetAvailable) Text("Set daily targets for your skills to compare target time with actual learning time.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
                 Text("Drag across the chart to select a day. Use the week controls to move between weeks.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
             }
         }
