@@ -184,6 +184,38 @@ fun ProgressScreen(
                 Spacer(Modifier.height(12.dp))
             }
             Card(
+                modifier = Modifier.fillMaxWidth().clickable { selectedSection = "Overall Progress" },
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = OverallBg)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.PieChart, contentDescription = "Overall Performance", tint = OverallInk, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Overall Performance", color = OverallInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("Combined growth overview", color = OverallInk, fontSize = 12.sp)
+                    }
+                    Text("›", color = OverallInk, fontSize = 26.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { selectedSection = "Improvement Suggestions" },
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = SuggestionsBg)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Lightbulb, contentDescription = "Improvement Suggestions", tint = SuggestionsInk, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Improvement Suggestions", color = SuggestionsInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("Personal guidance from your activity", color = SuggestionsInk, fontSize = 12.sp)
+                    }
+                    Text("›", color = SuggestionsInk, fontSize = 26.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(
                 modifier = Modifier.fillMaxWidth().clickable { selectedSection = "Activity History" },
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = HistoryBg)
