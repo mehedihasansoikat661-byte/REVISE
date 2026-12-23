@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +28,7 @@ fun StudyTimeTrackingScreen(
     var hours by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var deletingDate by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val selectedRecord by dao.getStudyTimeByDate(selectedDate).collectAsState(initial = null)
@@ -137,17 +140,58 @@ fun StudyTimeTrackingScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
+                    var menuExpanded by remember(record.date) { mutableStateOf(false) }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(record.date, fontWeight = FontWeight.Medium)
-                        Text("${record.hours}h ${record.minutes}m")
+                        Column(modifier = Modifier.weight(1f).clickable { selectedDate = record.date }.padding(vertical = 8.dp)) {
+                            Text(record.date, fontWeight = FontWeight.Medium)
+                            Text("${record.hours}h ${record.minutes}m")
+                        }
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "Study record options")
+                            }
+                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Edit") }, onClick = {
+                                    menuExpanded = false
+                                    selectedDate = record.date
+                                    message = "Edit the time above, then tap Save Study Time."
+                                })
+                                DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                                    menuExpanded = false
+                                    deletingDate = record.date
+                                })
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    deletingDate?.let { date ->
+        AlertDialog(
+            onDismissRequest = { deletingDate = null },
+            title = { Text("Delete study record?") },
+            text = { Text("Delete the saved study time for $date?") },
+            confirmButton = {
+                Button(onClick = {
+                    scope.launch {
+                        dao.deleteStudyTime(date)
+                        if (selectedDate == date) {
+                            hours = ""
+                            minutes = ""
+                        }
+                        message = "Study record deleted."
+                        deletingDate = null
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingDate = null }) { Text("Cancel") }
+            }
+        )
     }
 }
