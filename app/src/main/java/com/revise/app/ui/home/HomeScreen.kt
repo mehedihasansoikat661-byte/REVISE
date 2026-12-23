@@ -140,7 +140,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun DailyMotivationCard(item: MotivationItem) {
+private fun DailyMotivationCard(item: DailyMotivationItem) {
     Card(Modifier.fillMaxWidth().padding(bottom = 18.dp), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
         Column(Modifier.padding(18.dp)) {
             Text("DAILY MOTIVATION", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
