@@ -12,6 +12,10 @@ interface IntellectualDao {
  @Query("UPDATE skill_routines SET completed=:completed WHERE id=:id") suspend fun setRoutineCompleted(id:Long,completed:Boolean)
  @Query("DELETE FROM skill_routines WHERE id=:id") suspend fun deleteRoutine(id:Long)
  @Query("SELECT * FROM skill_time_records ORDER BY date DESC,id DESC") fun getSkillTimeRecords():Flow<List<SkillTimeEntity>>
+ @Query("SELECT * FROM skill_time_targets ORDER BY targetDate DESC, skill COLLATE NOCASE") fun getSkillTimeTargets():Flow<List<SkillTimeTargetEntity>>
+ @Query("SELECT * FROM skill_time_targets WHERE targetDate=:date AND skill=:skill") fun getSkillTimeTarget(date:String, skill:String):Flow<SkillTimeTargetEntity?>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveSkillTimeTarget(target:SkillTimeTargetEntity)
+ @Query("DELETE FROM skill_time_targets WHERE targetDate=:date AND skill=:skill") suspend fun deleteSkillTimeTarget(date:String,skill:String)
  @Insert suspend fun addSkillTime(record:SkillTimeEntity)
  @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE") fun getBooks():Flow<List<BookEntity>>
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveBook(book:BookEntity)
@@ -19,6 +23,9 @@ interface IntellectualDao {
  @Query("SELECT * FROM skills") suspend fun backupSkills(): List<SkillEntity>
  @Query("SELECT * FROM skill_routines") suspend fun backupRoutines(): List<SkillRoutineEntity>
  @Query("SELECT * FROM skill_time_records") suspend fun backupSkillTimes(): List<SkillTimeEntity>
+ @Query("SELECT * FROM skill_time_targets") suspend fun backupSkillTimeTargets(): List<SkillTimeTargetEntity>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreSkillTimeTargets(rows:List<SkillTimeTargetEntity>)
+ @Query("DELETE FROM skill_time_targets") suspend fun clearSkillTimeTargets()
  @Query("SELECT * FROM books") suspend fun backupBooks(): List<BookEntity>
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreSkills(rows: List<SkillEntity>)
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreRoutines(rows: List<SkillRoutineEntity>)
