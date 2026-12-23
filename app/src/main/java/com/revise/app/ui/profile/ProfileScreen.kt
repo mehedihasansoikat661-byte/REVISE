@@ -2,8 +2,11 @@ package com.revise.app.ui.profile
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -156,9 +159,16 @@ fun ProfileScreen() {
                 Text("Developed by", fontSize = 12.sp, color = Color.Gray)
                 Text(
                     "MD. Mehedi Hasan Ibna Mahbub",
+                    modifier = Modifier.clickable {
+                        val facebookIntent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://www.facebook.com/mehedihasan.297")
+                        )
+                        context.startActivity(facebookIntent)
+                    },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Navy
+                    color = Color(0xFF1877F2)
                 )
             }
         }
