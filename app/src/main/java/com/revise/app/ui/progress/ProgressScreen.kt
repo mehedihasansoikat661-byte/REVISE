@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,9 @@ import androidx.compose.ui.unit.sp
 import com.revise.app.data.local.dao.*
 import com.revise.app.data.local.entity.*
 import java.time.LocalDate
+import java.time.DayOfWeek
+import java.time.YearMonth
+import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
@@ -217,12 +221,18 @@ private fun GrowthChartDetail(
 ) {
     var period by remember { mutableStateOf("Weekly") }
     var weekOffset by remember { mutableIntStateOf(0) }
-    var selectedIndex by remember { mutableIntStateOf(6) }
+    var selectedIndex by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value - 1) }
     val today = LocalDate.now()
     val days = when (period) {
-        "Daily" -> listOf(today.plusDays(weekOffset.toLong()))
-        "Monthly" -> (0 until today.lengthOfMonth()).map { today.withDayOfMonth(1).plusDays(it.toLong()) }.filter { it.month == today.month }
-        else -> (0..6).map { today.minusDays((6 - it).toLong()).plusWeeks(weekOffset.toLong()) }
+        "Daily" -> listOf(today)
+        "Monthly" -> {
+            val month = YearMonth.from(today).plusMonths(weekOffset.toLong())
+            (1..month.lengthOfMonth()).map { month.atDay(it) }
+        }
+        else -> {
+            val monday = today.with(DayOfWeek.MONDAY).plusWeeks(weekOffset.toLong())
+            (0..6).map { monday.plusDays(it.toLong()) }
+        }
     }
     val values = days.map { date -> records.filter { parseDate(it.first) == date }.sumOf { it.second } }
     val goals = days.map { date -> targetRecords[date.toString()] ?: permanentTargetMins }
@@ -233,7 +243,7 @@ private fun GrowthChartDetail(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Daily", "Weekly", "Monthly").forEach { item ->
-                FilterChip(selected = period == item, onClick = { period = item; selectedIndex = if (item == "Daily") 0 else 6 }, label = { Text(item) })
+                FilterChip(selected = period == item, onClick = { period = item; selectedIndex = if (item == "Daily") 0 else if (item == "Weekly") today.dayOfWeek.value - 1 else 0 }, label = { Text(item) })
             }
         }
         if (period == "Weekly") {
@@ -296,7 +306,7 @@ private fun GrowthChartDetail(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     days.forEachIndexed { i, date ->
-                        Text(date.dayOfMonth.toString(), color = if (i == index) Navy else Color.Gray, fontSize = 10.sp, fontWeight = if (i == index) FontWeight.Bold else FontWeight.Normal)
+                        Text(if (period == "Weekly") date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH) else date.dayOfMonth.toString(), color = if (i == index) Navy else Color.Gray, fontSize = 10.sp, fontWeight = if (i == index) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -411,26 +421,98 @@ private fun Legend(color: Color, text: String) {
 
 @Composable
 private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: Int, accent: Color, activityNames: List<String>) {
-    val byDate = records.groupBy { it.first }.toSortedMap(compareByDescending { it })
+    var period by remember { mutableStateOf("Weekly") }
+    var offset by remember { mutableIntStateOf(0) }
+    val today = LocalDate.now()
+    val days = when (period) {
+        "Daily" -> listOf(today.plusDays(offset.toLong()))
+        "Monthly" -> {
+            val month = YearMonth.from(today).plusMonths(offset.toLong())
+            (1..month.lengthOfMonth()).map { month.atDay(it) }
+        }
+        else -> {
+            val monday = today.with(DayOfWeek.MONDAY).plusWeeks(offset.toLong())
+            (0..6).map { monday.plusDays(it.toLong()) }
+        }
+    }
+    val completedByDate = records.groupBy({ it.first }, { it.second })
+    val values = days.map { date -> completedByDate[date.toString()]?.count { it } ?: 0 }
+    val dateLabel = when (period) {
+        "Daily" -> days.first().format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
+        "Monthly" -> YearMonth.from(days.first()).format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+        else -> "${days.first().format(DateTimeFormatter.ofPattern("dd MMM"))} – ${days.last().format(DateTimeFormatter.ofPattern("dd MMM yyyy"))}"
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("Completed / Total", color = Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("Daily completion based on saved tracker records.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-        if (byDate.isEmpty()) EmptyState("No records yet. Complete activities in this tracker to see your progress.")
-        byDate.forEach { (date, rows) ->
-            val completed = rows.count { it.second }
-            val ratio = ratio(completed, totalPerDay)
-            Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
-                Column(Modifier.padding(15.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(date, color = Navy, fontWeight = FontWeight.SemiBold)
-                        Text("$completed / $totalPerDay", color = accent, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Daily", "Weekly", "Monthly").forEach { item ->
+                FilterChip(selected = period == item, onClick = { period = item; offset = 0 }, label = { Text(item) })
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { offset-- }) { Text("‹ Previous") }
+            Text(dateLabel, color = Navy, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            TextButton(onClick = { if (offset < 0) offset++ }, enabled = offset < 0) { Text("Next ›") }
+        }
+        Text("Completed / Total", color = Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text("Daily activities completed", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+            Column(Modifier.padding(14.dp)) {
+                Text(if (period == "Daily") "${values.firstOrNull() ?: 0} / $totalPerDay" else "Daily completion across this period", color = accent, fontWeight = FontWeight.Bold)
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    val count = values.size.coerceAtLeast(1)
+                    val gap = 8.dp.toPx()
+                    val barWidth = ((size.width - gap * (count + 1)) / count).coerceAtLeast(3.dp.toPx())
+                    val baseline = size.height - 8.dp.toPx()
+                    val maxHeight = size.height - 22.dp.toPx()
+                    drawLine(Color(0xFFE5E8EF), Offset(0f, baseline), Offset(size.width, baseline), 1.dp.toPx())
+                    values.forEachIndexed { index, value ->
+                        val height = maxHeight * (value.toFloat() / totalPerDay.coerceAtLeast(1))
+                        val left = gap + index * (barWidth + gap)
+                        drawRoundRect(
+                            color = accent,
+                            topLeft = Offset(left, baseline - height),
+                            size = Size(barWidth, height),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+                        )
                     }
-                    LinearProgressIndicator(progress = ratio, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), color = accent)
-                    Text(rows.filter { it.second }.joinToString { it.first }.ifBlank { "No completed activities recorded" }, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    days.forEach { date ->
+                        Text(
+                            if (period == "Weekly") date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH) else date.dayOfMonth.toString(),
+                            color = Color.Gray,
+                            fontSize = 9.sp
+                        )
+                    }
                 }
             }
         }
-        Text("Activities: ${activityNames.joinToString(" • ")}", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        if (period != "Daily") {
+            Text("Daily Records", color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+            days.forEachIndexed { index, date ->
+                val completed = values[index]
+                Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(13.dp)) {
+                    Column(Modifier.padding(13.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(date.format(DateTimeFormatter.ofPattern("EEE, dd MMM")), color = Navy, fontWeight = FontWeight.SemiBold)
+                            Text("$completed / $totalPerDay", color = accent, fontWeight = FontWeight.Bold)
+                        }
+                        LinearProgressIndicator(
+                            progress = { (completed.toFloat() / totalPerDay.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            color = accent
+                        )
+                    }
+                }
+            }
+        }
+        Text("Activities: ${activityNames.joinToString(" • ")}", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
@@ -513,20 +595,72 @@ private fun SuggestionsDetail(studyExists: Boolean, targetMissed: Boolean, skill
 
 @Composable
 private fun HistoryDetail(rows: List<ActivityRow>) {
+    var month by remember { mutableStateOf(YearMonth.now()) }
+    var selectedDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    val recordedDates = rows.map { it.date }.toSet()
+    val firstOffset = month.atDay(1).dayOfWeek.value - 1
+    val selectedRows = rows.filter { it.date == selectedDate }
+    val completedRows = selectedRows.filter { it.done }
+    val missedRows = selectedRows.filter { !it.done }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("All recorded activities, newest first", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
-        if (rows.isEmpty()) EmptyState("No activity history yet. Your saved records will appear here.")
-        rows.forEach { row ->
-            Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(13.dp)) {
-                Column(Modifier.padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(row.group, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text(row.date, color = Color.Gray, fontSize = 11.sp)
+        Text("Calendar view — select a date to see its records.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+            Column(Modifier.padding(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
+                    Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = Navy, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { if (month < YearMonth.now()) month = month.plusMonths(1) }, enabled = month < YearMonth.now()) { Text("›") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color.Gray, fontSize = 11.sp) }
+                }
+                repeat(6) { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        repeat(7) { day ->
+                            val number = week * 7 + day - firstOffset + 1
+                            if (number in 1..month.lengthOfMonth()) {
+                                val date = month.atDay(number).toString()
+                                val selected = date == selectedDate
+                                val hasRecords = date in recordedDates
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f)
+                                        .padding(2.dp)
+                                        .background(if (selected) Color(0xFFE8EEFF) else Color.Transparent, RoundedCornerShape(9.dp))
+                                        .clickable { selectedDate = date },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(number.toString(), color = if (selected) Navy else Color(0xFF34445E), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp)
+                                        if (hasRecords) Box(Modifier.padding(top = 2.dp).size(4.dp).background(Color(0xFF27966A), RoundedCornerShape(50)))
+                                    }
+                                }
+                            } else {
+                                Spacer(Modifier.weight(1f).aspectRatio(1f))
+                            }
+                        }
                     }
-                    Text(row.label, color = Navy, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-                    Text(if (row.done) "Completed / Recorded" else "Not completed", color = if (row.done) ActualGreen else Color(0xFFB26A20), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
+        }
+        Text("Selected date: $selectedDate", color = Navy, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+        Text("Completed Activities", color = Color(0xFF27966A), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        if (completedRows.isEmpty()) Text("No completed activities recorded for this date.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+        completedRows.forEach { row -> HistoryRecordCard(row) }
+        Text("Missed Activities", color = Color(0xFFB26A20), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
+        if (missedRows.isEmpty()) Text("No missed activities recorded for this date.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+        missedRows.forEach { row -> HistoryRecordCard(row) }
+    }
+}
+
+@Composable
+private fun HistoryRecordCard(row: ActivityRow) {
+    Card(Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            Text(row.group, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(row.label, color = Navy, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
