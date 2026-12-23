@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +30,7 @@ fun StudyTimeTargetScreen(
     var hours by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var deletingDate by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val selectedTarget by targetDao.getTargetByDate(targetDate).collectAsState(initial = null)
@@ -197,15 +200,58 @@ fun StudyTimeTargetScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
+                    var menuExpanded by remember(target.targetDate) { mutableStateOf(false) }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(target.targetDate, fontWeight = FontWeight.Medium)
-                        Text("${target.hours}h ${target.minutes}m")
+                        Column(modifier = Modifier.weight(1f).clickable { targetDate = target.targetDate }.padding(vertical = 8.dp)) {
+                            Text(target.targetDate, fontWeight = FontWeight.Medium)
+                            Text("${target.hours}h ${target.minutes}m")
+                        }
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "Target options")
+                            }
+                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Edit") }, onClick = {
+                                    menuExpanded = false
+                                    targetDate = target.targetDate
+                                    message = "Edit the target above, then tap Save Study Target."
+                                })
+                                DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                                    menuExpanded = false
+                                    deletingDate = target.targetDate
+                                })
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    deletingDate?.let { date ->
+        AlertDialog(
+            onDismissRequest = { deletingDate = null },
+            title = { Text("Delete study target?") },
+            text = { Text("Delete the saved study target for $date?") },
+            confirmButton = {
+                Button(onClick = {
+                    scope.launch {
+                        targetDao.deleteTarget(date)
+                        if (selectedDate == date) {
+                            hours = ""
+                            minutes = ""
+                        }
+                        message = "Study target deleted."
+                        deletingDate = null
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingDate = null }) { Text("Cancel") }
+            }
+        )
     }
 }
