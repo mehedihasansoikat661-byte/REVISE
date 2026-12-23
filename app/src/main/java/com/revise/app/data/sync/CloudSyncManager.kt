@@ -198,7 +198,7 @@ object CloudSyncManager {
                 local.changedAt > remote.changedAt -> true
                 local.changedAt < remote.changedAt -> false
                 local.deleted != remote.deleted -> local.deleted
-                else -> true
+                else -> false
             } && (local.deleted || localRows.containsKey(local.key))
         }
         publish(recordsCollection, changesCollection, winners.mapNotNull { localRows[it.key] }, winners)
