@@ -456,12 +456,12 @@ private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: 
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
             Column(Modifier.padding(14.dp)) {
                 Text(if (period == "Daily") "${values.firstOrNull() ?: 0} / $totalPerDay" else "Daily completion across this period", color = accent, fontWeight = FontWeight.Bold)
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .horizontalScroll(rememberScrollState())
-                ) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    Canvas(
+                        Modifier
+                            .width(maxOf(300.dp, (days.size * 18).dp))
+                            .height(150.dp)
+                    ) {
                     val count = values.size.coerceAtLeast(1)
                     val gap = 8.dp.toPx()
                     val barWidth = ((size.width - gap * (count + 1)) / count).coerceAtLeast(3.dp.toPx())
@@ -477,6 +477,7 @@ private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: 
                             size = Size(barWidth, height),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
                         )
+                    }
                     }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
