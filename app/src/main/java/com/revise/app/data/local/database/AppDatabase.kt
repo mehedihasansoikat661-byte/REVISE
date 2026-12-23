@@ -90,7 +90,8 @@ abstract class AppDatabase : RoomDatabase() {
                 val newKey = key.replace(Regex("\\b(date|targetDate|subject|name|id|title|activity)\\b")) { "NEW.${it.value}" }
                 val oldKey = key.replace(Regex("\\b(date|targetDate|subject|name|id|title|activity)\\b")) { "OLD.${it.value}" }
                 fun upsert(deleted: Int, recordKey: String) =
-                    "INSERT INTO sync_changes(tableName, recordId, deleted, changedAt) VALUES('$syncTable', $recordKey, $deleted, $now) ON CONFLICT(tableName, recordId) DO UPDATE SET deleted=$deleted, changedAt=MAX($now, sync_changes.changedAt + 1);"
+                    "UPDATE sync_changes SET deleted=$deleted, changedAt=MAX($now, changedAt + 1) WHERE tableName='$syncTable' AND recordId=$recordKey; " +
+                    "INSERT OR IGNORE INTO sync_changes(tableName, recordId, deleted, changedAt) VALUES('$syncTable', $recordKey, $deleted, $now);"
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS sync_${table}_insert AFTER INSERT ON $table BEGIN ${upsert(0, newKey)} END")
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS sync_${table}_update AFTER UPDATE ON $table BEGIN ${upsert(0, newKey)} END")
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS sync_${table}_update_key AFTER UPDATE ON $table WHEN $oldKey != $newKey BEGIN ${upsert(1, oldKey)} END")
