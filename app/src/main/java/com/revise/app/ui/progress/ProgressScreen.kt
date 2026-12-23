@@ -134,9 +134,8 @@ fun ProgressScreen(
                 )
                 "Intellectual Growth" -> GrowthChartDetail(
                     title = page, records = skillTimes.groupBy { it.date }.map { (date, rows) -> date to rows.sumOf { it.hours * 60 + it.minutes } },
-                    targetRecords = emptyMap(),
-                    accent = IntellectualInk, targetAvailable = skillTargets.isNotEmpty(),
-                    permanentTargetMins = null
+                    targetRecords = skillTargets.associate { it.targetDate to (it.hours * 60 + it.minutes) },
+                    accent = IntellectualInk, targetAvailable = skillTargets.isNotEmpty()
                 )
                 "Spiritual Growth" -> CompletionDetail(
                     spiritual.map { it.date to it.completed }, 9, SpiritualInk,
