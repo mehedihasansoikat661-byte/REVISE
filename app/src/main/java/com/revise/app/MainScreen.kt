@@ -14,8 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +49,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     val selfCareDao = database.selfCareDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showProfileScreen by remember { mutableStateOf(false) }
     var signedInUser by remember { mutableStateOf(auth.currentUser) }
     val syncScope = rememberCoroutineScope()
 
@@ -111,7 +110,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                val tabs = listOf("Home", "Progress", "Profile", "Settings")
+                val tabs = listOf("Home", "Progress", "Calendar", "Settings")
 
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
@@ -128,12 +127,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                             showSelfCare = false
                         },
                         icon = {
-                            when (index) {
-                                0 -> Text("⌂")
-                                1 -> ProgressNavigationIcon()
-                                2 -> Icon(Icons.Outlined.AccountCircle, contentDescription = "Profile")
-                                else -> Text("⚙")
-                            }
+                            NavigationTabIcon(index = index, tint = if (selectedTab == index) Gold else Navy)
                         },
                         label = { Text(title) }
                     )
@@ -148,6 +142,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 .padding(padding)
         ) {
             when {
+                showProfileScreen -> ProfileScreen(onBack = { showProfileScreen = false })
                 selectedTab == 0 && showSelfCare -> SelfCareScreen(selfCareDao) { showSelfCare = false }
 
                 selectedTab == 0 && selectedSpiritualFeature != null -> {
@@ -220,7 +215,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                                 selectedGrowth = null
                                 showSelfCare = true
                             },
-                            onProfileClick = { selectedTab = 2 }
+                            onProfileClick = { showProfileScreen = true }
                         )
                         1 -> ProgressScreen(
                             studyTimeDao = studyTimeDao,
@@ -230,7 +225,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                             spiritualDao = spiritualDao,
                             selfCareDao = selfCareDao
                         )
-                        2 -> ProfileScreen()
+                        2 -> ProgressScreen(studyTimeDao, studyTargetDao, studySubjectDao, intellectualDao, spiritualDao, selfCareDao, initialPage = "Activity History")
                         3 -> SettingsScreen(isDarkMode = isDarkMode, onDarkModeChange = onDarkModeChange, database = database)
                     }
                 }
@@ -329,29 +324,37 @@ private fun GrowthSectionScreen(
 
 
 @Composable
-private fun ProgressNavigationIcon() {
-    val tint = LocalContentColor.current
+private fun NavigationTabIcon(index: Int, tint: Color) {
     Canvas(Modifier.size(24.dp)) {
-        val barWidth = size.width * 0.13f
-        val bars = listOf(0.38f, 0.62f, 0.82f)
-        bars.forEachIndexed { index, height ->
-            val left = size.width * (0.12f + index * 0.25f)
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(left, size.height * (1f - height)),
-                size = Size(barWidth, size.height * height),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
-            )
+        val w = size.width
+        val h = size.height
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.075f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        when (index) {
+            0 -> {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w*.12f,h*.46f); lineTo(w*.50f,h*.13f); lineTo(w*.88f,h*.46f)
+                    moveTo(w*.22f,h*.40f); lineTo(w*.22f,h*.88f); lineTo(w*.78f,h*.88f); lineTo(w*.78f,h*.40f)
+                    moveTo(w*.43f,h*.88f); lineTo(w*.43f,h*.61f); lineTo(w*.57f,h*.61f); lineTo(w*.57f,h*.88f)
+                }
+                drawPath(p,tint,style=stroke)
+            }
+            1 -> {
+                drawLine(tint,Offset(w*.12f,h*.88f),Offset(w*.12f,h*.12f),strokeWidth=w*.075f,cap=StrokeCap.Round)
+                drawLine(tint,Offset(w*.12f,h*.88f),Offset(w*.91f,h*.88f),strokeWidth=w*.075f,cap=StrokeCap.Round)
+                listOf(.35f,.57f,.78f).forEachIndexed { i,v -> val x=w*(.27f+i*.23f); drawRoundRect(tint,Offset(x,h*(1f-v)),Size(w*.12f,h*v),androidx.compose.ui.geometry.CornerRadius(w*.04f)) }
+            }
+            2 -> {
+                drawRoundRect(tint,Offset(w*.13f,h*.22f),Size(w*.74f,h*.67f),androidx.compose.ui.geometry.CornerRadius(w*.09f),style=stroke)
+                drawLine(tint,Offset(w*.13f,h*.42f),Offset(w*.87f,h*.42f),strokeWidth=w*.075f,cap=StrokeCap.Round)
+                drawLine(tint,Offset(w*.34f,h*.12f),Offset(w*.34f,h*.32f),strokeWidth=w*.075f,cap=StrokeCap.Round)
+                drawLine(tint,Offset(w*.66f,h*.12f),Offset(w*.66f,h*.32f),strokeWidth=w*.075f,cap=StrokeCap.Round)
+                listOf(.29f,.50f,.71f).forEach { x -> drawCircle(tint,w*.035f,Offset(w*x,h*.59f)); drawCircle(tint,w*.035f,Offset(w*x,h*.75f)) }
+            }
+            else -> {
+                val cx=w*.5f; val cy=h*.5f
+                drawCircle(tint,w*.18f,Offset(cx,cy),style=stroke)
+                for (i in 0 until 8) { val a=(Math.PI/4*i).toFloat(); drawLine(tint,Offset(cx+kotlin.math.cos(a)*w*.27f,cy+kotlin.math.sin(a)*w*.27f),Offset(cx+kotlin.math.cos(a)*w*.40f,cy+kotlin.math.sin(a)*w*.40f),strokeWidth=w*.09f,cap=StrokeCap.Round) }
+            }
         }
-        val points = listOf(
-            Offset(size.width * 0.10f, size.height * 0.72f),
-            Offset(size.width * 0.43f, size.height * 0.54f),
-            Offset(size.width * 0.68f, size.height * 0.34f),
-            Offset(size.width * 0.91f, size.height * 0.12f)
-        )
-        points.zipWithNext().forEach { (start, end) ->
-            drawLine(tint, start, end, strokeWidth = size.width * 0.075f, cap = StrokeCap.Round)
-        }
-        points.forEach { point -> drawCircle(tint, radius = size.width * 0.055f, center = point) }
     }
 }
