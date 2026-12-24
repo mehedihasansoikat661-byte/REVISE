@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revise.app.data.local.dao.*
-import com.revise.app.ui.DeveloperCredit
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -140,8 +139,6 @@ fun HomeScreen(
             QuickAccessCard("Spiritual Growth", Icons.Filled.Nightlight, SpiritualBg, SpiritualInk, onSpiritualGrowthClick, false, Modifier.weight(1f))
             QuickAccessCard("Self-Care", Icons.Filled.Favorite, SelfCareBg, SelfCareInk, onSelfCareClick, false, Modifier.weight(1f))
         }
-        Spacer(Modifier.height(20.dp))
-        DeveloperCredit()
         Spacer(Modifier.height(12.dp))
     }
 }
