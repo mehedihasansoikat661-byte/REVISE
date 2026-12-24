@@ -243,7 +243,7 @@ private fun GrowthChartDetail(
     var selectedIndex by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value - 1) }
     val today = LocalDate.now()
     val days = when (period) {
-        "Daily" -> listOf(today)
+        "Daily" -> listOf(today.plusDays(weekOffset.toLong()))
         "Monthly" -> {
             val month = YearMonth.from(today).plusMonths(weekOffset.toLong())
             (1..month.lengthOfMonth()).map { month.atDay(it) }
@@ -262,7 +262,14 @@ private fun GrowthChartDetail(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Daily", "Weekly", "Monthly").forEach { item ->
-                FilterChip(selected = period == item, onClick = { period = item; selectedIndex = if (item == "Daily") 0 else if (item == "Weekly") today.dayOfWeek.value - 1 else 0 }, label = { Text(item) })
+                FilterChip(selected = period == item, onClick = { period = item; weekOffset = 0; selectedIndex = if (item == "Daily") 0 else if (item == "Weekly") today.dayOfWeek.value - 1 else 0 }, label = { Text(item) })
+            }
+        }
+        if (period == "Daily") {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { weekOffset--; selectedIndex = 0 }) { Text("‹ Previous") }
+                Text(days.first().format(DateTimeFormatter.ofPattern("dd MMM yyyy")), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { if (weekOffset < 0) weekOffset++; selectedIndex = 0 }, enabled = weekOffset < 0) { Text("Next ›") }
             }
         }
         if (period == "Weekly") {
