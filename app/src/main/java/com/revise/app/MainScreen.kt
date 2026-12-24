@@ -116,6 +116,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                     NavigationBarItem(
                         selected = selectedTab == index,
                         onClick = {
+                            showProfileScreen = false
                             selectedTab = index
                             selectedGrowth = null
                             showStudyTimeTracking = false
