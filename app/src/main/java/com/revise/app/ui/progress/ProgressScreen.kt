@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -644,6 +646,33 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var showYearPicker by remember { mutableStateOf(false) }
     var selectedDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    if (showYearPicker) {
+        val years = (1900..2100).toList()
+        val yearListState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (month.year - 1900).coerceIn(0, 200))
+        AlertDialog(
+            onDismissRequest = { showYearPicker = false },
+            title = { Text("Select Year", color = Navy, fontWeight = FontWeight.Bold) },
+            text = {
+                LazyColumn(state = yearListState, modifier = Modifier.fillMaxWidth().height(280.dp)) {
+                    items(years) { year ->
+                        Text(
+                            text = year.toString(),
+                            color = if (year == month.year) Navy else Color.DarkGray,
+                            fontWeight = if (year == month.year) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                month = month.withYear(year)
+                                showYearPicker = false
+                            }.padding(vertical = 12.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showYearPicker = false }) { Text("Close", color = Navy) }
+            }
+        )
+    }
     val recordedDates = rows.map { it.date }.toSet()
     val firstOffset = month.atDay(1).dayOfWeek.value - 1
     val selectedRows = rows.filter { it.date == selectedDate }
@@ -656,27 +685,8 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
             Column(Modifier.padding(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
-                    Box {
-                        TextButton(onClick = { showYearPicker = true }) {
-                            Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = Navy, fontWeight = FontWeight.Bold)
-                        }
-                        DropdownMenu(
-                            expanded = showYearPicker,
-                            onDismissRequest = { showYearPicker = false },
-                            modifier = Modifier.heightIn(max = 320.dp)
-                        ) {
-                            Column(Modifier.verticalScroll(rememberScrollState())) {
-                                (1900..2100).forEach { year ->
-                                    DropdownMenuItem(
-                                        text = { Text(year.toString(), color = if (year == month.year) Navy else Color.DarkGray) },
-                                        onClick = {
-                                            month = month.withYear(year)
-                                            showYearPicker = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
+                    TextButton(onClick = { showYearPicker = true }) {
+                        Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = Navy, fontWeight = FontWeight.Bold)
                     }
                     TextButton(onClick = { month = month.plusMonths(1) }) { Text("›") }
                 }
