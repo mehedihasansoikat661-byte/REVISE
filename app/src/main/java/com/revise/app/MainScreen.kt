@@ -343,6 +343,13 @@ private fun NavigationTabIcon(index: Int, tint: Color) {
                 drawLine(tint,Offset(w*.12f,h*.88f),Offset(w*.12f,h*.12f),strokeWidth=w*.075f,cap=StrokeCap.Round)
                 drawLine(tint,Offset(w*.12f,h*.88f),Offset(w*.91f,h*.88f),strokeWidth=w*.075f,cap=StrokeCap.Round)
                 listOf(.35f,.57f,.78f).forEachIndexed { i,v -> val x=w*(.27f+i*.23f); drawRoundRect(tint,Offset(x,h*(1f-v)),Size(w*.12f,h*v),androidx.compose.ui.geometry.CornerRadius(w*.04f)) }
+                val trend = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w*.10f,h*.43f)
+                    lineTo(w*.37f,h*.29f)
+                    lineTo(w*.60f,h*.35f)
+                    lineTo(w*.90f,h*.10f)
+                }
+                drawPath(trend,tint,style=androidx.compose.ui.graphics.drawscope.Stroke(width=w*.09f,cap=StrokeCap.Round,join=androidx.compose.ui.graphics.StrokeJoin.Round))
             }
             2 -> {
                 drawRoundRect(tint,Offset(w*.13f,h*.22f),Size(w*.74f,h*.67f),androidx.compose.ui.geometry.CornerRadius(w*.09f),style=stroke)
