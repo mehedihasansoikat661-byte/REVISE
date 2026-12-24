@@ -106,21 +106,23 @@ fun ProgressScreen(
         val actual = study.firstOrNull { it.date == t.targetDate }
         actual != null && actual.hours * 60 + actual.minutes >= t.hours * 60 + t.minutes
     }
-    val weekTargetMissed = weekTargets.any { target ->
+    val weekTargetMissed = weekTargets.filter { it.targetDate < today.toString() }.any { target ->
         val actual = study.firstOrNull { it.date == target.targetDate }
         actual == null || actual.hours * 60 + actual.minutes < target.hours * 60 + target.minutes
     }
     val weekSkillTargets = skillTargets.filter { inRange(it.targetDate, from, today) }
-    val weekSkillTargetMissed = weekSkillTargets.any { target ->
+    val weekSkillTargetMissed = weekSkillTargets.filter { it.targetDate < today.toString() }.any { target ->
         weekSkill.filter { it.date == target.targetDate && it.skill == target.skill }
             .sumOf { it.hours * 60 + it.minutes } < target.hours * 60 + target.minutes
     }
     val spiritualDone = weekSpiritual.count { it.completed }
     val careDone = weekCare.count { it.completed }
-    val spiritualTrackedDays = weekSpiritual.map { it.date }.distinct().size
-    val careTrackedDays = weekCare.map { it.date }.distinct().size
-    val spiritualRatio = ratio(spiritualDone, spiritualTrackedDays * 9)
-    val careRatio = ratio(careDone, careTrackedDays * 6)
+    val completedDaySpiritual = weekSpiritual.filter { it.date < today.toString() }
+    val completedDayCare = weekCare.filter { it.date < today.toString() }
+    val spiritualTrackedDays = completedDaySpiritual.map { it.date }.distinct().size
+    val careTrackedDays = completedDayCare.map { it.date }.distinct().size
+    val spiritualRatio = ratio(completedDaySpiritual.count { it.completed }, spiritualTrackedDays * 9)
+    val careRatio = ratio(completedDayCare.count { it.completed }, careTrackedDays * 6)
     val activeDays = (weekStudy.map { it.date } + weekSkill.map { it.date } + weekSpiritual.map { it.date } + weekCare.map { it.date }).distinct().size
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -673,8 +675,10 @@ private fun SuggestionsDetail(
         if (!skillExists) add("গত ৭ দিনে Skill Learning Time রেকর্ড নেই। শেখার সময় লিখে অগ্রগতি পরিমাপ করুন।")
         else if (!skillTargetExists) add("Skill শেখার সময় রেকর্ড হচ্ছে, কিন্তু দৈনিক Skill Target নেই। প্রতিটি দক্ষতার জন্য নির্দিষ্ট লক্ষ্য দিন।")
         else if (skillTargetMissed) add("কিছু Skill-এর Actual Time নির্ধারিত Target-এর চেয়ে কম। যে দক্ষতায় ঘাটতি আছে, সেটির জন্য আলাদা সময় রাখুন।")
-        if (!spiritualExists || spiritualRatio < .7f) add("গত ৭ দিনের Spiritual Tracker-এ ধারাবাহিকতা কম। পাঁচ ওয়াক্ত নামাজসহ প্রতিদিনের নির্ধারিত কাজগুলো পূরণে মনোযোগ দিন।")
-        if (!weekSelfCareExists || careRatio < .7f) add("গত ৭ দিনের Self-Care রেকর্ড অসম্পূর্ণ। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো নিয়মিত ট্র্যাক করুন।")
+        if (!spiritualExists) add("গত ৭ দিনে Spiritual Tracker-এর কোনো রেকর্ড নেই। প্রতিদিনের আধ্যাত্মিক কার্যক্রম ট্র্যাক করা শুরু করুন।")
+        else if (spiritualRatio < .7f && spiritualRatio > 0f) add("সম্পন্ন দিনগুলোর Spiritual Tracker-এ ধারাবাহিকতা কম। পাঁচ ওয়াক্ত নামাজসহ প্রতিদিনের নির্ধারিত কাজগুলো পূরণে মনোযোগ দিন।")
+        if (!weekSelfCareExists) add("গত ৭ দিনে Self-Care-এর কোনো রেকর্ড নেই। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো ট্র্যাক করা শুরু করুন।")
+        else if (careRatio < .7f && careRatio > 0f) add("সম্পন্ন দিনগুলোর Self-Care রেকর্ড অসম্পূর্ণ। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো নিয়মিত বজায় রাখুন।")
         if (isEmpty()) add("গত ৭ দিনের রেকর্ডে ভালো ধারাবাহিকতা দেখা যাচ্ছে। এই অভ্যাস বজায় রাখুন এবং লক্ষ্য ধীরে ধীরে বাড়ান।")
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
