@@ -117,47 +117,80 @@ fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
 
 @Composable
 fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
-    val routines by dao.getRoutines().collectAsState(initial = emptyList())
+    var selectedDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    val routines by dao.getDailySkillEntries(selectedDate).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var title by remember { mutableStateOf("") }
-    var editingRoutineId by remember { mutableStateOf<Long?>(null) }
-    var pendingDeleteRoutineId by remember { mutableStateOf<Long?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf("") }
+    var dateError by remember { mutableStateOf("") }
+    val done = routines.count { it.completed }
     IntellectualPage("Skill Development Routine", onBack) {
-        Text("Add learning activities and tick them when completed.")
-        OutlinedTextField(title, { title = it }, label = { Text("Routine activity") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Button(onClick = {
-            scope.launch {
-                val id = editingRoutineId
-                if (id == null) dao.addRoutine(SkillRoutineEntity(title = title.trim()))
-                else dao.updateRoutine(id, title.trim())
-                title = ""
-                editingRoutineId = null
-            }
-        }, enabled = title.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-            Text(if (editingRoutineId == null) "+ Add Routine" else "Update Routine")
+        Text("Add the skills you practice on each date, then tick them when completed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(selectedDate, { value ->
+            try { selectedDate = LocalDate.parse(value).toString(); dateError = "" }
+            catch (_: DateTimeParseException) { selectedDate = value; dateError = "Use YYYY-MM-DD format." }
+        }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = dateError.isNotEmpty(), supportingText = { if (dateError.isNotEmpty()) Text(dateError) })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { selectedDate = LocalDate.now().toString(); dateError = "" }) { Text("Today") }
+            TextButton(onClick = { selectedDate = runCatching { LocalDate.parse(selectedDate).minusDays(1).toString() }.getOrDefault(LocalDate.now().toString()) }) { Text("Previous day") }
+            TextButton(onClick = { selectedDate = runCatching { LocalDate.parse(selectedDate).plusDays(1).toString() }.getOrDefault(LocalDate.now().toString()) }) { Text("Next day") }
         }
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.padding(14.dp)) {
+                Text("$done / ${routines.size} completed", fontWeight = FontWeight.SemiBold)
+                LinearProgressIndicator(progress = { if (routines.isEmpty()) 0f else done.toFloat() / routines.size }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         routines.forEach { item ->
-            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(item.completed, { checked -> scope.launch { dao.setRoutineCompleted(item.id, checked) } })
-                    Text(item.title, Modifier.weight(1f))
-                    TextButton(onClick = { editingRoutineId = item.id; title = item.title }) { Text("Edit") }
-                    TextButton(onClick = { pendingDeleteRoutineId = item.id }) { Text("Delete") }
+            var expanded by remember(item.skill) { mutableStateOf(false) }
+            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(item.completed, { checked -> scope.launch { dao.setDailySkillCompletion(selectedDate, item.skill, checked) } })
+                    Text(item.skill, Modifier.weight(1f))
+                    Text(if (item.completed) "Done" else "Pending", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box {
+                        IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Options") }
+                        DropdownMenu(expanded, { expanded = false }) {
+                            DropdownMenuItem(text = { Text("Edit") }, onClick = { expanded = false; title = item.skill; editing = item.skill; error = "" })
+                            DropdownMenuItem(text = { Text("Delete") }, onClick = { expanded = false; deleting = item.skill })
+                        }
+                    }
                 }
             }
         }
-        if (routines.isEmpty()) Text("No routine activities added yet.")
-    }
-    pendingDeleteRoutineId?.let { id ->
-        AlertDialog(
-            onDismissRequest = { pendingDeleteRoutineId = null },
-            title = { Text("Delete routine?") },
-            text = { Text("This routine activity will be permanently deleted.") },
-            confirmButton = {
-                TextButton(onClick = { scope.launch { dao.deleteRoutine(id) }; pendingDeleteRoutineId = null }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { pendingDeleteRoutineId = null }) { Text("Cancel") } }
-        )
+        if (routines.isEmpty()) Text("No skills added for this date yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 18.dp))
+        OutlinedButton(onClick = { title = ""; error = ""; editing = null }, modifier = Modifier.fillMaxWidth(), enabled = dateError.isEmpty()) { Text("+ Add Skill") }
+        if (title.isNotEmpty() || editing != null) {
+            AlertDialog(onDismissRequest = { title = ""; editing = null }, title = { Text(if (editing == null) "Add Skill" else "Edit Skill") },
+                text = { Column {
+                    OutlinedTextField(title, { title = it; error = "" }, label = { Text("Skill name") }, singleLine = true)
+                    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+                } },
+                confirmButton = { TextButton(onClick = {
+                    val clean = title.trim()
+                    if (clean.isNotEmpty()) scope.launch {
+                        if (routines.any { it.skill.equals(clean, true) && it.skill != editing }) error = "This skill is already on this date."
+                        else if (editing != null) {
+                            val old = editing!!
+                            val changed = dao.renameDailySkillEntry(selectedDate, old, clean)
+                            if (changed > 0 || old == clean) { title = ""; editing = null } else error = "Could not rename this skill."
+                        } else {
+                            val inserted = dao.addDailySkillEntry(SkillDailyEntryEntity(selectedDate, clean))
+                            if (inserted == -1L) error = "This skill is already on this date." else title = ""
+                        }
+                    }
+                }, enabled = title.trim().isNotEmpty()) { Text(if (editing == null) "Add" else "Save") } },
+                dismissButton = { TextButton(onClick = { title = ""; editing = null }) { Text("Cancel") } })
+        }
+        deleting?.let { skill ->
+            AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete skill?") }, text = { Text("Delete $skill from $selectedDate?") },
+                confirmButton = { TextButton(onClick = { scope.launch { dao.deleteDailySkillEntry(selectedDate, skill); deleting = null } }) { Text("Delete") } },
+                dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
+        }
     }
 }
 

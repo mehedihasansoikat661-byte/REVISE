@@ -1,279 +1,102 @@
 package com.revise.app.ui.personal
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.revise.app.data.local.dao.StudySubjectDao
-import com.revise.app.data.local.entity.StudySubjectEntity
+import com.revise.app.data.local.entity.StudyDailyEntryEntity
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StudyRoutineScreen(
-    dao: StudySubjectDao,
-    onBack: () -> Unit
-) {
-    val subjects by dao.getAllSubjects().collectAsState(initial = emptyList())
+fun StudyRoutineScreen(dao: StudySubjectDao, onBack: () -> Unit) {
+    var selectedDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    val entries by dao.getDailyEntries(selectedDate).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    var showAddDialog by remember { mutableStateOf(false) }
-    var subjectName by remember { mutableStateOf("") }
-    var editingSubject by remember { mutableStateOf<String?>(null) }
-    var deletingSubject by remember { mutableStateOf<String?>(null) }
-    var editError by remember { mutableStateOf("") }
-
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(20.dp)
-        ) {
-            TextButton(onClick = onBack) {
-                Text("← Back to Personal Growth")
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Study Routine",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(18.dp))
-
-            if (subjects.isEmpty()) {
-                Text(
-                    "No subjects added yet. Tap + Add Subject to get started.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.weight(1f))
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(subjects, key = { it.subject }) { subject ->
-                        key(subject.subject) {
-                            var menuExpanded by remember { mutableStateOf(false) }
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = subject.subject,
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Checkbox(
-                                        checked = subject.completed,
-                                        onCheckedChange = { checked ->
-                                            scope.launch {
-                                                dao.updateSubject(subject.copy(completed = checked))
-                                            }
-                                        }
-                                    )
-                                    IconButton(onClick = { menuExpanded = true }) {
-                                        Icon(
-                                            imageVector = Icons.Default.MoreVert,
-                                            contentDescription = "Subject options"
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = menuExpanded,
-                                        onDismissRequest = { menuExpanded = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Edit Subject") },
-                                            onClick = {
-                                                menuExpanded = false
-                                                subjectName = subject.subject
-                                                editError = ""
-                                                editingSubject = subject.subject
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Delete Subject") },
-                                            onClick = {
-                                                menuExpanded = false
-                                                deletingSubject = subject.subject
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            OutlinedButton(
-                onClick = {
-                    subjectName = ""
-                    showAddDialog = true
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("+ Add Subject")
+    var showAdd by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf("") }
+    var dateError by remember { mutableStateOf("") }
+    val done = entries.count { it.completed }
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        TextButton(onClick = onBack) { Text("← Back to Personal Growth") }
+        Text("Study Routine", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(selectedDate, { value ->
+            try { selectedDate = LocalDate.parse(value).toString(); dateError = "" }
+            catch (_: DateTimeParseException) { selectedDate = value; dateError = "Use YYYY-MM-DD format." }
+        }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = dateError.isNotEmpty(), supportingText = { if (dateError.isNotEmpty()) Text(dateError) })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { selectedDate = LocalDate.now().toString(); dateError = "" }) { Text("Today") }
+            TextButton(onClick = { selectedDate = runCatching { LocalDate.parse(selectedDate).minusDays(1).toString() }.getOrDefault(LocalDate.now().toString()) }) { Text("Previous day") }
+            TextButton(onClick = { selectedDate = runCatching { LocalDate.parse(selectedDate).plusDays(1).toString() }.getOrDefault(LocalDate.now().toString()) }) { Text("Next day") }
+        }
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.padding(14.dp)) {
+                Text("$done / ${entries.size} completed", fontWeight = FontWeight.SemiBold)
+                LinearProgressIndicator(progress = { if (entries.isEmpty()) 0f else done.toFloat() / entries.size }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             }
         }
-    }
-
-    if (showAddDialog) {
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text("Add Subject") },
-            text = {
-                OutlinedTextField(
-                    value = subjectName,
-                    onValueChange = { subjectName = it },
-                    label = { Text("Subject name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val cleanName = subjectName.trim()
-                        if (cleanName.isNotEmpty()) {
-                            scope.launch {
-                                dao.addSubject(StudySubjectEntity(subject = cleanName))
-                            }
-                            showAddDialog = false
-                        }
-                    },
-                    enabled = subjectName.trim().isNotEmpty()
-                ) {
-                    Text("Add")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
-    editingSubject?.let { oldName ->
-        AlertDialog(
-            onDismissRequest = { editingSubject = null },
-            title = { Text("Edit Subject") },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = subjectName,
-                        onValueChange = {
-                            subjectName = it
-                            editError = ""
-                        },
-                        label = { Text("Subject name") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (editError.isNotBlank()) {
-                        Text(
-                            editError,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val newName = subjectName.trim()
-                        if (newName.isNotEmpty()) {
-                            scope.launch {
-                                val changed = dao.renameSubject(oldName, newName)
-                                if (changed > 0 || newName == oldName) {
-                                    editingSubject = null
-                                } else {
-                                    editError = "A subject with this name already exists."
-                                }
+        Spacer(Modifier.height(12.dp))
+        if (entries.isEmpty()) Text("No subjects added for this date yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 20.dp))
+        else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(entries, key = { it.date + "|" + it.subject }) { item ->
+                var expanded by remember(item.subject) { mutableStateOf(false) }
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(item.completed, { checked -> scope.launch { dao.setDailyCompletion(selectedDate, item.subject, checked) } })
+                        Text(item.subject, Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                        Text(if (item.completed) "Done" else "Pending", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        Box {
+                            IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Options") }
+                            DropdownMenu(expanded, { expanded = false }) {
+                                DropdownMenuItem(text = { Text("Edit") }, onClick = { expanded = false; name = item.subject; editing = item.subject; error = "" })
+                                DropdownMenuItem(text = { Text("Delete") }, onClick = { expanded = false; deleting = item.subject })
                             }
                         }
-                    },
-                    enabled = subjectName.trim().isNotEmpty()
-                ) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingSubject = null }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
-    deletingSubject?.let { subjectNameToDelete ->
-        AlertDialog(
-            onDismissRequest = { deletingSubject = null },
-            title = { Text("Delete Subject?") },
-            text = { Text("Are you sure you want to delete $subjectNameToDelete? This action cannot be undone.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            dao.deleteSubject(subjectNameToDelete)
-                            deletingSubject = null
-                        }
                     }
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { deletingSubject = null }) {
-                    Text("Cancel")
                 }
             }
-        )
+        }
+        OutlinedButton(onClick = { name = ""; error = ""; showAdd = true }, modifier = Modifier.fillMaxWidth(), enabled = dateError.isEmpty()) { Text("+ Add Subject") }
+    }
+    if (showAdd || editing != null) {
+        val isEdit = editing != null
+        AlertDialog(onDismissRequest = { showAdd = false; editing = null }, title = { Text(if (isEdit) "Edit Subject" else "Add Subject") },
+            text = { Column {
+                OutlinedTextField(name, { name = it; error = "" }, label = { Text("Subject name") }, singleLine = true)
+                if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+            } },
+            confirmButton = { TextButton(onClick = {
+                val clean = name.trim()
+                if (clean.isNotEmpty()) scope.launch {
+                    if (entries.any { it.subject.equals(clean, true) && it.subject != editing }) error = "This subject is already on this date."
+                    else if (isEdit) {
+                        val old = editing!!
+                        val changed = dao.renameDailyEntry(selectedDate, old, clean)
+                        if (changed > 0 || old == clean) { editing = null; showAdd = false } else error = "Could not rename this subject."
+                    } else {
+                        val inserted = dao.addDailyEntry(StudyDailyEntryEntity(selectedDate, clean))
+                        if (inserted == -1L) error = "This subject is already on this date." else showAdd = false
+                    }
+                }
+            }, enabled = name.trim().isNotEmpty()) { Text(if (isEdit) "Save" else "Add") } },
+            dismissButton = { TextButton(onClick = { showAdd = false; editing = null }) { Text("Cancel") } })
+    }
+    deleting?.let { subject ->
+        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete subject?") }, text = { Text("Delete $subject from $selectedDate?") },
+            confirmButton = { TextButton(onClick = { scope.launch { dao.deleteDailyEntry(selectedDate, subject); deleting = null } }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
     }
 }
