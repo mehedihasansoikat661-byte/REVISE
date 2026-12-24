@@ -670,7 +670,12 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
             },
             confirmButton = {
                 TextButton(onClick = { showYearPicker = false }) { Text("Close", color = Navy) }
-            }
+            },
+            colors = AlertDialogDefaults.colors(
+                containerColor = Color.White,
+                titleContentColor = Navy,
+                textContentColor = Navy
+            )
         )
     }
     val recordedDates = rows.map { it.date }.toSet()
