@@ -174,8 +174,10 @@ fun ProgressScreen(
                     skillTargetMissed = weekSkillTargetMissed,
                     spiritualRatio = spiritualRatio,
                     spiritualExists = weekSpiritual.isNotEmpty(),
+                    spiritualEvaluated = spiritualTrackedDays > 0,
                     careRatio = careRatio,
-                    weekSelfCareExists = weekCare.isNotEmpty()
+                    weekSelfCareExists = weekCare.isNotEmpty(),
+                    careEvaluated = careTrackedDays > 0
                 )
                 "Activity History" -> HistoryDetail(allHistory)
             }
@@ -665,8 +667,10 @@ private fun SuggestionsDetail(
     skillTargetMissed: Boolean,
     spiritualRatio: Float,
     spiritualExists: Boolean,
+    spiritualEvaluated: Boolean,
     careRatio: Float,
-    weekSelfCareExists: Boolean
+    weekSelfCareExists: Boolean,
+    careEvaluated: Boolean
 ) {
     val suggestions = buildList {
         if (!studyExists) add("গত ৭ দিনে পড়াশোনার সময়ের কোনো রেকর্ড নেই। প্রতিদিনের পড়ার সময় লিখে রাখুন।")
@@ -676,9 +680,9 @@ private fun SuggestionsDetail(
         else if (!skillTargetExists) add("Skill শেখার সময় রেকর্ড হচ্ছে, কিন্তু দৈনিক Skill Target নেই। প্রতিটি দক্ষতার জন্য নির্দিষ্ট লক্ষ্য দিন।")
         else if (skillTargetMissed) add("কিছু Skill-এর Actual Time নির্ধারিত Target-এর চেয়ে কম। যে দক্ষতায় ঘাটতি আছে, সেটির জন্য আলাদা সময় রাখুন।")
         if (!spiritualExists) add("গত ৭ দিনে Spiritual Tracker-এর কোনো রেকর্ড নেই। প্রতিদিনের আধ্যাত্মিক কার্যক্রম ট্র্যাক করা শুরু করুন।")
-        else if (spiritualRatio < .7f && spiritualRatio > 0f) add("সম্পন্ন দিনগুলোর Spiritual Tracker-এ ধারাবাহিকতা কম। পাঁচ ওয়াক্ত নামাজসহ প্রতিদিনের নির্ধারিত কাজগুলো পূরণে মনোযোগ দিন।")
+        else if (spiritualEvaluated && spiritualRatio < .7f) add("সম্পন্ন দিনগুলোর Spiritual Tracker-এ ধারাবাহিকতা কম। পাঁচ ওয়াক্ত নামাজসহ প্রতিদিনের নির্ধারিত কাজগুলো পূরণে মনোযোগ দিন।")
         if (!weekSelfCareExists) add("গত ৭ দিনে Self-Care-এর কোনো রেকর্ড নেই। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো ট্র্যাক করা শুরু করুন।")
-        else if (careRatio < .7f && careRatio > 0f) add("সম্পন্ন দিনগুলোর Self-Care রেকর্ড অসম্পূর্ণ। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো নিয়মিত বজায় রাখুন।")
+        else if (careEvaluated && careRatio < .7f) add("সম্পন্ন দিনগুলোর Self-Care রেকর্ড অসম্পূর্ণ। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো নিয়মিত বজায় রাখুন।")
         if (isEmpty()) add("গত ৭ দিনের রেকর্ডে ভালো ধারাবাহিকতা দেখা যাচ্ছে। এই অভ্যাস বজায় রাখুন এবং লক্ষ্য ধীরে ধীরে বাড়ান।")
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
