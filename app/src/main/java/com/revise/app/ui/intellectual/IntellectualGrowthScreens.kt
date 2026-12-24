@@ -31,97 +31,20 @@ private fun IntellectualPage(title: String, onBack: () -> Unit, content: @Compos
 
 @Composable
 fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
-    val skills by dao.getSkills().collectAsState(initial = emptyList())
-    val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var editingSkill by remember { mutableStateOf<String?>(null) }
-    var pendingDeleteSkill by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf("") }
-
-    IntellectualPage("Add a Skill", onBack) {
-        OutlinedTextField(name, { name = it; message = "" }, label = { Text("Skill name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
-        Button(
-            onClick = {
-                val newName = name.trim()
-                val oldName = editingSkill
-                scope.launch {
-                    if (oldName == null) {
-                        if (skills.any { it.name.equals(newName, ignoreCase = true) }) {
-                            message = "This skill already exists."
-                        } else {
-                            dao.addSkill(SkillEntity(newName, note.trim()))
-                            message = "Skill added."
-                            name = ""
-                            note = ""
-                        }
-                    } else if (oldName != newName && skills.any { it.name.equals(newName, ignoreCase = true) }) {
-                        message = "A skill with this name already exists."
-                    } else {
-                        dao.updateSkill(oldName, newName, note.trim())
-                        if (oldName != newName) {
-                            dao.renameSkillTimeRecords(oldName, newName)
-                            dao.renameSkillTimeTargets(oldName, newName)
-                            dao.renamePermanentSkillTarget(oldName, newName)
-                        }
-                        editingSkill = null
-                        name = ""
-                        note = ""
-                        message = "Skill updated."
-                    }
-                }
-            },
-            enabled = name.trim().isNotEmpty(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(if (editingSkill == null) "+ Add New Skill" else "Update Skill") }
-        if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
-        Spacer(Modifier.height(16.dp))
-        Text("My Skills", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        skills.forEach { skill ->
-            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(skill.name, fontWeight = FontWeight.SemiBold)
-                        if (skill.note.isNotBlank()) Text(skill.note, style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = {
-                        editingSkill = skill.name
-                        name = skill.name
-                        note = skill.note
-                        message = ""
-                    }) { Text("Edit") }
-                    TextButton(onClick = { pendingDeleteSkill = skill.name }) { Text("Delete") }
-                }
-            }
-        }
-        if (skills.isEmpty()) Text("No skills added yet.")
-    }
-    pendingDeleteSkill?.let { skillName ->
-        AlertDialog(
-            onDismissRequest = { pendingDeleteSkill = null },
-            title = { Text("Delete skill?") },
-            text = { Text("Delete $skillName and its linked targets and learning-time records?") },
-            confirmButton = { TextButton(onClick = {
-                scope.launch {
-                    dao.deleteSkillTimeRecords(skillName)
-                    dao.deleteSkillTimeTargets(skillName)
-                    dao.deletePermanentSkillTarget(skillName)
-                    dao.deleteSkill(skillName)
-                    if (editingSkill == skillName) { editingSkill = null; name = ""; note = "" }
-                }
-                pendingDeleteSkill = null
-            }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { pendingDeleteSkill = null }) { Text("Cancel") } }
-        )
-    }
+    // Add a Skill now uses the same date-based entries and history as Skill Development Routine.
+    // Both screens stay synchronized; the master skill list remains available to Skill Time Tracker.
+    SkillDevelopmentRoutineScreen(dao, onBack, pageTitle = "Add a Skill")
 }
 
 @Composable
-fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
+fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit, pageTitle: String = "Skill Development Routine") {
     var selectedDate by remember { mutableStateOf(LocalDate.now().toString()) }
     val routines by dao.getDailySkillEntries(selectedDate).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    // Keep skills visible in Skill Time Tracker without making its time records date-specific.
+    LaunchedEffect(routines) {
+        routines.forEach { dao.addSkill(SkillEntity(it.skill, "")) }
+    }
     var title by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
@@ -129,7 +52,7 @@ fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
     var error by remember { mutableStateOf("") }
     var dateError by remember { mutableStateOf("") }
     val done = routines.count { it.completed }
-    IntellectualPage("Skill Development Routine", onBack) {
+    IntellectualPage(pageTitle, onBack) {
         Text("Add the skills you practice on each date, then tick them when completed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(selectedDate, { value ->
@@ -180,10 +103,16 @@ fun SkillDevelopmentRoutineScreen(dao: IntellectualDao, onBack: () -> Unit) {
                         else if (editing != null) {
                             val old = editing!!
                             val changed = dao.renameDailySkillEntry(selectedDate, old, clean)
-                            if (changed > 0 || old == clean) { title = ""; editing = null; showAdd = false } else error = "Could not rename this skill."
+                            if (changed > 0 || old == clean) {
+                                dao.addSkill(SkillEntity(clean, ""))
+                                title = ""; editing = null; showAdd = false
+                            } else error = "Could not rename this skill."
                         } else {
                             val inserted = dao.addDailySkillEntry(SkillDailyEntryEntity(selectedDate, clean))
-                            if (inserted == -1L) error = "This skill is already on this date." else { title = ""; showAdd = false }
+                            if (inserted == -1L) error = "This skill is already on this date." else {
+                                dao.addSkill(SkillEntity(clean, ""))
+                                title = ""; showAdd = false
+                            }
                         }
                     }
                 }, enabled = title.trim().isNotEmpty()) { Text(if (editing == null) "Add" else "Save") } },
