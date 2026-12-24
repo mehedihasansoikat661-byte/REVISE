@@ -193,28 +193,54 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
         Text("Learning History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        records.forEach { record ->
+        Text("Select a previous date to see each skill's Target and Actual time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val historyDates = (records.map { it.date } + targets.map { it.targetDate }).distinct().sortedDescending()
+        historyDates.forEach { historyDate ->
+            val dateRecords = records.filter { it.date == historyDate }
+            val dateTargets = targets.filter { it.targetDate == historyDate }
+            var expandedHistory by remember(historyDate) { mutableStateOf(false) }
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column { Text(record.skill, fontWeight = FontWeight.Medium); Text(record.date, style = MaterialTheme.typography.bodySmall) }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("${record.hours}h ${record.minutes}m")
-                        Row {
-                            TextButton(onClick = {
-                                editingRecordId = record.id
-                                date = record.date
-                                skill = record.skill
-                                hours = record.hours.toString()
-                                minutes = record.minutes.toString()
-                                message = ""
-                            }) { Text("Edit") }
-                            TextButton(onClick = { pendingDeleteRecordId = record.id }) { Text("Delete") }
+                Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                    TextButton(onClick = { expandedHistory = !expandedHistory }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(historyDate, fontWeight = FontWeight.SemiBold)
+                            Text(if (expandedHistory) "Hide ▲" else "View Target & Actual ▼")
                         }
+                    }
+                    if (expandedHistory) {
+                        val historySkills = (dateTargets.map { it.skill } + dateRecords.map { it.skill }).distinct().sorted()
+                        historySkills.forEach { historySkill ->
+                            val target = dateTargets.firstOrNull { it.skill == historySkill }
+                            val actual = dateRecords.filter { it.skill == historySkill }.sumOf { it.hours * 60 + it.minutes }
+                            val matchingRecord = dateRecords.firstOrNull { it.skill == historySkill }
+                            Divider()
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
+                                Text(historySkill, fontWeight = FontWeight.SemiBold)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Target: " + (target?.let { "${it.hours}h ${it.minutes}m" } ?: "Not set"))
+                                    Text("Actual: " + if (actual == 0) "—" else "${actual / 60}h ${actual % 60}m")
+                                }
+                                if (matchingRecord != null) {
+                                    Row {
+                                        TextButton(onClick = {
+                                            editingRecordId = matchingRecord.id
+                                            date = matchingRecord.date
+                                            skill = matchingRecord.skill
+                                            hours = matchingRecord.hours.toString()
+                                            minutes = matchingRecord.minutes.toString()
+                                            message = ""
+                                        }) { Text("Edit Actual") }
+                                        TextButton(onClick = { pendingDeleteRecordId = matchingRecord.id }) { Text("Delete Actual") }
+                                    }
+                                }
+                            }
+                        }
+                        if (historySkills.isEmpty()) Text("No target or actual records for this date.")
                     }
                 }
             }
         }
-        if (records.isEmpty()) Text("No learning records yet.")
+        if (historyDates.isEmpty()) Text("No learning history yet.")
     }
     pendingDeleteRecordId?.let { id ->
         AlertDialog(
