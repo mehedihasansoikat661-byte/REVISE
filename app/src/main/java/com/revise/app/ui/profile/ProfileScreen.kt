@@ -7,6 +7,8 @@ import android.net.Uri
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,7 +53,7 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
     var editedName by remember { mutableStateOf(user?.displayName.orEmpty()) }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Background).padding(20.dp)
+        modifier = Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
         if (onBack != null) {
             TextButton(onClick = onBack) { Text("← Back", color = Navy) }
