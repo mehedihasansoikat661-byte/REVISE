@@ -101,27 +101,27 @@ fun HomeScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(greeting, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Navy)
+                Text(greeting, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                 Text("Welcome back to REVISE", fontSize = 14.sp, color = Color(0xFF778096), modifier = Modifier.padding(top = 3.dp))
             }
-            Icon(Icons.Outlined.AccountCircle, contentDescription = "Profile", tint = Navy, modifier = Modifier.clickable(onClick = onProfileClick).padding(8.dp).size(28.dp))
+            Icon(Icons.Outlined.AccountCircle, contentDescription = "Profile", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.clickable(onClick = onProfileClick).padding(8.dp).size(28.dp))
         }
 
         Spacer(Modifier.height(18.dp))
         DailyMotivationCard(motivation)
 
-        Text("Today's Activity Summary", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+        Text("Today's Activity Summary", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SummaryCard("✓", "Completed", completedToday, Color(0xFFE7F4EC), IntellectualInk, Modifier.weight(1f))
             SummaryCard("◌", "Remaining", remainingToday, Color(0xFFFFF1DC), PersonalInk, Modifier.weight(1f))
         }
 
-        Text("Overall Growth Overview", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Text("Overall Growth Overview", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 GrowthOverviewRow("Personal Growth", personalProgress, PersonalInk)
                 GrowthOverviewRow("Intellectual Growth", intellectualProgress, IntellectualInk)
@@ -130,7 +130,7 @@ fun HomeScreen(
             }
         }
 
-        Text("Quick Access", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
+        Text("Quick Access", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             QuickAccessCard("Personal Growth", Icons.Outlined.Psychology, PersonalBg, PersonalInk, onPersonalGrowthClick, true, Modifier.weight(1f))
             QuickAccessCard("Intellectual Growth", Icons.Outlined.Psychology, IntellectualBg, IntellectualInk, onIntellectualGrowthClick, false, Modifier.weight(1f))
@@ -179,7 +179,7 @@ private fun SummaryCard(symbol: String, label: String, value: Int, background: C
 private fun GrowthOverviewRow(label: String, progress: Float, accent: Color) {
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = Navy, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text("${(progress * 100).toInt()}%", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(6.dp))
