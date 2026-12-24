@@ -680,39 +680,44 @@ private fun SuggestionsDetail(
     weekSelfCareExists: Boolean,
     careEvaluated: Boolean
 ) {
-    val suggestions = buildList {
-        if (!studyExists) add("গত ৭ দিনে পড়াশোনার সময়ের কোনো রেকর্ড নেই। প্রতিদিনের পড়ার সময় লিখে রাখুন।")
-        else if (!studyTargetExists) add("পড়াশোনা হচ্ছে, তবে এই সময়সীমায় কোনো Study Time Target নেই। প্রতিদিনের জন্য বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।")
-        else if (studyTargetMissed) add("কিছু দিনের পড়ার সময় নির্ধারিত লক্ষ্যের চেয়ে কম। ছোট সেশনে ভাগ করে লক্ষ্য পূরণের চেষ্টা করুন।")
-        if (!skillExists) add("গত ৭ দিনে Skill Learning Time রেকর্ড নেই। শেখার সময় লিখে অগ্রগতি পরিমাপ করুন।")
-        else if (!skillTargetExists) add("Skill শেখার সময় রেকর্ড হচ্ছে, কিন্তু দৈনিক Skill Target নেই। প্রতিটি দক্ষতার জন্য নির্দিষ্ট লক্ষ্য দিন।")
-        else if (skillTargetMissed) add("কিছু Skill-এর Actual Time নির্ধারিত Target-এর চেয়ে কম। যে দক্ষতায় ঘাটতি আছে, সেটির জন্য আলাদা সময় রাখুন।")
-        if (!spiritualExists) add("গত ৭ দিনে Spiritual Tracker-এর কোনো রেকর্ড নেই। প্রতিদিনের আধ্যাত্মিক কার্যক্রম ট্র্যাক করা শুরু করুন।")
-        else if (spiritualEvaluated && spiritualRatio < .7f) add("সম্পন্ন দিনগুলোর Spiritual Tracker-এ ধারাবাহিকতা কম। পাঁচ ওয়াক্ত নামাজসহ প্রতিদিনের নির্ধারিত কাজগুলো পূরণে মনোযোগ দিন।")
-        if (!weekSelfCareExists) add("গত ৭ দিনে Self-Care-এর কোনো রেকর্ড নেই। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো ট্র্যাক করা শুরু করুন।")
-        else if (careEvaluated && careRatio < .7f) add("সম্পন্ন দিনগুলোর Self-Care রেকর্ড অসম্পূর্ণ। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো নিয়মিত বজায় রাখুন।")
-        if (isEmpty()) add("গত ৭ দিনের রেকর্ডে ভালো ধারাবাহিকতা দেখা যাচ্ছে। এই অভ্যাস বজায় রাখুন এবং লক্ষ্য ধীরে ধীরে বাড়ান।")
-    }
+    val suggestions = listOf(
+        "Personal Growth" to when {
+            !studyExists -> "গত ৭ দিনে পড়াশোনার কোনো Actual Time বা Target রেকর্ড নেই। Study Routine অনুসরণ করে প্রতিদিনের পড়ার সময় লিখুন এবং বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।"
+            !studyTargetExists -> "পড়াশোনার রেকর্ড আছে, কিন্তু নির্দিষ্ট Study Time Target নেই। প্রতিদিনের জন্য বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।"
+            studyTargetMissed -> "গত ৭ দিনে কিছু Study Target পূরণ হয়নি। কোন দিনে কতটা ঘাটতি হয়েছে তা দেখে পড়ার সময় ছোট ছোট সেশনে ভাগ করুন।"
+            else -> "গত ৭ দিনের Study Target ভালোভাবে অনুসরণ করেছেন। এই ধারাবাহিকতা বজায় রাখুন এবং পরবর্তী লক্ষ্য বাস্তবসম্মতভাবে নির্ধারণ করুন।"
+        },
+        "Intellectual Growth" to when {
+            !skillExists -> "গত ৭ দিনে Skill Learning Time বা Skill Target-এর রেকর্ড নেই। একটি Skill বেছে নিয়ে শেখার সময় ও লক্ষ্য লিখে রাখুন।"
+            !skillTargetExists -> "Skill শেখার সময় রেকর্ড হয়েছে, কিন্তু নির্দিষ্ট Skill Target নেই। প্রতিটি Skill-এর জন্য আলাদা সময়ের লক্ষ্য নির্ধারণ করুন।"
+            skillTargetMissed -> "কিছু Skill-এর Actual Time নির্ধারিত Target-এর চেয়ে কম। যে Skill-এ ঘাটতি আছে, সেটির জন্য আলাদা অনুশীলনের সময় রাখুন।"
+            else -> "Skill Development-এর Target ভালোভাবে অনুসরণ করছেন। শেখার ধারাবাহিকতা বজায় রাখুন এবং Reading Books-ও চালিয়ে যান।"
+        },
+        "Spiritual Growth" to when {
+            !spiritualExists -> "গত ৭ দিনে Spiritual Growth-এর কোনো রেকর্ড নেই। পাঁচ ওয়াক্ত নামাজ, তাহাজ্জুদ, Quran Reading/Listening ও Hadith Reading নিয়মিত ট্র্যাক করুন।"
+            !spiritualEvaluated -> "Spiritual Growth-এর পূর্ণ দিনের রেকর্ড এখনো যথেষ্ট নেই। প্রতিদিনের নামাজ ও অন্যান্য ইবাদতের রেকর্ড সম্পন্ন করুন।"
+            spiritualRatio < .7f -> "গত ৭ দিনের Spiritual Tracker-এ ধারাবাহিকতা কম। যে ইবাদতগুলো বাদ পড়ছে, সেগুলোর জন্য নির্দিষ্ট সময় ও স্মরণ করিয়ে দেওয়ার ব্যবস্থা রাখুন।"
+            else -> "Spiritual Growth-এ ভালো ধারাবাহিকতা রয়েছে। নামাজ, Quran, Hadith ও অন্যান্য ইবাদতের অভ্যাস বজায় রাখুন।"
+        },
+        "Self-Care" to when {
+            !weekSelfCareExists -> "গত ৭ দিনে Self-Care-এর কোনো রেকর্ড নেই। ঘুম, পানি পান, পরিচ্ছন্নতা, ব্যায়াম ও Self-Control প্রতিদিন ট্র্যাক করুন।"
+            !careEvaluated -> "Self-Care-এর পূর্ণ দিনের রেকর্ড এখনো যথেষ্ট নেই। প্রতিদিনের অভ্যাসগুলোর চেকলিস্ট সম্পন্ন করে রেকর্ড রাখুন।"
+            careRatio < .7f -> "গত ৭ দিনে Self-Care-এর ধারাবাহিকতা কম। ঘুম, পানি, পরিচ্ছন্নতা ও ব্যায়ামের মধ্যে যেগুলো বাদ পড়ছে সেগুলোতে মনোযোগ দিন।"
+            else -> "Self-Care-এর অভ্যাস ভালোভাবে বজায় রাখছেন। ঘুম, পানি, পরিচ্ছন্নতা ও ব্যায়ামের রুটিন ধরে রাখুন।"
+        }
+    )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Suggestions based on your recent activity", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
-        suggestions.forEachIndexed { index, text ->
-            val title = when {
-                text.contains("পড়াশোনার") || text.contains("পড়ার") || text.contains("পড়াশোনা") -> "Study Consistency"
-                text.contains("দক্ষতা") || text.contains("Skill") -> "Skill Development"
-                text.contains("Spiritual") || text.contains("আধ্যাত্মিক") || text.contains("ইবাদত") -> "Spiritual"
-                text.contains("Self-Care") || text.contains("স্বাস্থ্য") -> "Self-Care"
-                else -> "Keep Going"
-            }
+        suggestions.forEach { (title, message) ->
             Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(15.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(title, color = SuggestionsInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(text, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
+                    Text(message, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
                 }
             }
         }
     }
 }
-
 @Composable
 private fun HistoryDetail(rows: List<ActivityRow>) {
     var month by remember { mutableStateOf(YearMonth.now()) }

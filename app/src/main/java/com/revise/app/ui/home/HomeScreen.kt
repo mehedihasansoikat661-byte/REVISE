@@ -93,7 +93,7 @@ fun HomeScreen(
         else -> 0f
     }
     val intellectualProgress = if (todaySkillTarget > 0) todaySkillMinutes.toFloat() / todaySkillTarget else 0f
-    val spiritualProgress = spiritualCompleted / 9f
+    val spiritualProgress = spiritualCompleted / 8f
     val selfCareProgress = selfCareCompleted / 6f
     val greeting = when (LocalTime.now().hour) {
         in 5..11 -> "Good Morning!"
