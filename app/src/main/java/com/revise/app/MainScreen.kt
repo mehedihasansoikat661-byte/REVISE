@@ -84,6 +84,17 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         auth.addAuthStateListener(authListener)
         onDispose { auth.removeAuthStateListener(authListener) }
     }
+    LaunchedEffect(signedInUser?.uid) {
+        val uid = signedInUser?.uid ?: return@LaunchedEffect
+        try {
+            CloudSyncManager.restoreOrCreate(uid, database)
+            context.getSharedPreferences("revise_settings", 0)
+                .edit().putBoolean("cloud_auto_sync", true).apply()
+        } catch (_: Exception) {
+            // Keep local records intact when cloud access is unavailable.
+        }
+    }
+
     var selectedGrowth by remember { mutableStateOf<String?>(null) }
     var showStudyTimeTracking by remember { mutableStateOf(false) }
     var showStudyTimeTarget by remember { mutableStateOf(false) }
@@ -243,8 +254,8 @@ private fun GrowthSectionScreen(
     val activities = when (title) {
         "Personal Growth" -> listOf(
             "Study Routine",
-            "Study Time Tracking",
-            "Study Time Target"
+            "Study Time Target",
+            "Study Time Tracking"
         )
         "Intellectual Growth" -> listOf(
             "Add a Skill",
