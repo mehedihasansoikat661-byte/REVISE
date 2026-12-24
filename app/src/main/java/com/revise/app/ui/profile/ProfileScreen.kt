@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,8 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
     var user by remember { mutableStateOf(auth.currentUser) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var showNameEditor by remember { mutableStateOf(false) }
+    var editedName by remember { mutableStateOf(user?.displayName.orEmpty()) }
 
     Column(
         modifier = Modifier.fillMaxSize().background(Background).padding(20.dp)
@@ -146,10 +150,46 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
         }
 
         Spacer(Modifier.height(22.dp))
-        ProfileInfoCard(
-            title = "Account Information",
-            description = if (user == null) "Sign in with Google to connect your account." else "Your Google account is connected to REVISE."
-        )
+        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Account Information", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Navy)
+                    if (user != null) TextButton(onClick = { editedName = user?.displayName.orEmpty(); showNameEditor = true }) { Text("Edit", color = Gold) }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("Name", fontSize = 12.sp, color = Color.Gray)
+                Text(user?.displayName ?: "Not signed in", fontSize = 14.sp, color = Navy)
+                Spacer(Modifier.height(8.dp))
+                Text("Google Email", fontSize = 12.sp, color = Color.Gray)
+                Text(user?.email ?: "—", fontSize = 14.sp, color = Navy)
+                Spacer(Modifier.height(8.dp))
+                Text("Sign-in Method", fontSize = 12.sp, color = Color.Gray)
+                Text(if (user == null) "—" else "Google", fontSize = 14.sp, color = Navy)
+            }
+        }
+        if (showNameEditor) {
+            AlertDialog(
+                onDismissRequest = { showNameEditor = false },
+                title = { Text("Edit Name") },
+                text = { OutlinedTextField(value = editedName, onValueChange = { editedName = it }, label = { Text("Account Name") }, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val newName = editedName.trim()
+                        val currentUser = auth.currentUser
+                        if (newName.isNotBlank() && currentUser != null) {
+                            loading = true
+                            val request = com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(newName).build()
+                            currentUser.updateProfile(request).addOnCompleteListener { task ->
+                                loading = false
+                                if (task.isSuccessful) { user = auth.currentUser; message = "Name updated successfully."; showNameEditor = false }
+                                else message = task.exception?.localizedMessage ?: "Could not update name."
+                            }
+                        }
+                    }, enabled = editedName.trim().isNotEmpty() && !loading) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { showNameEditor = false }) { Text("Cancel") } }
+            )
+        }
         Card(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             shape = RoundedCornerShape(14.dp),
@@ -158,7 +198,7 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
             Column(Modifier.padding(18.dp)) {
                 Text("About REVISE", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Navy)
                 Spacer(Modifier.height(5.dp))
-                Text("Personal Growth & Life Management App", fontSize = 12.sp, color = Color.Gray)
+                Text("REVISE is a Personal Growth & Life Management App designed to help you build better habits, track your goals, and review your daily progress across personal, intellectual, spiritual growth and self-care.", fontSize = 12.sp, color = Color.Gray, lineHeight = 18.sp)
                 Spacer(Modifier.height(12.dp))
                 DeveloperCredit()
             }
