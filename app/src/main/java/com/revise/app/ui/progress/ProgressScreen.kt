@@ -172,10 +172,10 @@ fun ProgressScreen(
                 )
                 "Overall Performance" -> OverallDetail(study, skillTimes, targets, skillTargets, spiritual, selfCare, subjects, routines, books)
                 "Improvement Suggestions" -> SuggestionsDetail(
-                    studyExists = weekStudy.isNotEmpty(),
+                    studyExists = weekStudy.isNotEmpty() || weekTargets.isNotEmpty(),
                     studyTargetExists = weekTargets.isNotEmpty(),
                     studyTargetMissed = weekTargetMissed,
-                    skillExists = weekSkill.isNotEmpty(),
+                    skillExists = weekSkill.isNotEmpty() || weekSkillTargets.isNotEmpty(),
                     skillTargetExists = weekSkillTargets.isNotEmpty(),
                     skillTargetMissed = weekSkillTargetMissed,
                     spiritualRatio = spiritualRatio,
