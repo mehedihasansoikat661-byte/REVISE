@@ -117,8 +117,10 @@ fun ProgressScreen(
     }
     val spiritualDone = weekSpiritual.count { it.completed }
     val careDone = weekCare.count { it.completed }
-    val spiritualRatio = ratio(spiritualDone, 7 * 9)
-    val careRatio = ratio(careDone, 7 * 6)
+    val spiritualTrackedDays = weekSpiritual.map { it.date }.distinct().size
+    val careTrackedDays = weekCare.map { it.date }.distinct().size
+    val spiritualRatio = ratio(spiritualDone, spiritualTrackedDays * 9)
+    val careRatio = ratio(careDone, careTrackedDays * 6)
     val activeDays = (weekStudy.map { it.date } + weekSkill.map { it.date } + weekSpiritual.map { it.date } + weekCare.map { it.date }).distinct().size
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -269,6 +271,13 @@ private fun GrowthChartDetail(
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { weekOffset--; selectedIndex = 0 }) { Text("‹ Previous") }
                 Text(days.first().format(DateTimeFormatter.ofPattern("dd MMM yyyy")), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { if (weekOffset < 0) weekOffset++; selectedIndex = 0 }, enabled = weekOffset < 0) { Text("Next ›") }
+            }
+        }
+        if (period == "Monthly") {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { weekOffset--; selectedIndex = 0 }) { Text("‹ Previous") }
+                Text(YearMonth.from(days.first()).format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
                 TextButton(onClick = { if (weekOffset < 0) weekOffset++; selectedIndex = 0 }, enabled = weekOffset < 0) { Text("Next ›") }
             }
         }
