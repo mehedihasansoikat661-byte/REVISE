@@ -642,6 +642,7 @@ private fun SuggestionsDetail(studyExists: Boolean, targetMissed: Boolean, skill
 @Composable
 private fun HistoryDetail(rows: List<ActivityRow>) {
     var month by remember { mutableStateOf(YearMonth.now()) }
+    var showYearPicker by remember { mutableStateOf(false) }
     var selectedDate by remember { mutableStateOf(LocalDate.now().toString()) }
     val recordedDates = rows.map { it.date }.toSet()
     val firstOffset = month.atDay(1).dayOfWeek.value - 1
@@ -655,7 +656,28 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
             Column(Modifier.padding(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
-                    Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = Navy, fontWeight = FontWeight.Bold)
+                    Box {
+                        TextButton(onClick = { showYearPicker = true }) {
+                            Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = Navy, fontWeight = FontWeight.Bold)
+                        }
+                        DropdownMenu(
+                            expanded = showYearPicker,
+                            onDismissRequest = { showYearPicker = false },
+                            modifier = Modifier.heightIn(max = 320.dp)
+                        ) {
+                            Column(Modifier.verticalScroll(rememberScrollState())) {
+                                (1900..2100).forEach { year ->
+                                    DropdownMenuItem(
+                                        text = { Text(year.toString(), color = if (year == month.year) Navy else Color.DarkGray) },
+                                        onClick = {
+                                            month = month.withYear(year)
+                                            showYearPicker = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                     TextButton(onClick = { month = month.plusMonths(1) }) { Text("›") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
