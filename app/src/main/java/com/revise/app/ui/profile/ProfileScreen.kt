@@ -53,18 +53,18 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
     var editedName by remember { mutableStateOf(user?.displayName.orEmpty()) }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState()).padding(20.dp)
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
         if (onBack != null) {
-            TextButton(onClick = onBack) { Text("← Back", color = Navy) }
+            TextButton(onClick = onBack) { Text("← Back", color = MaterialTheme.colorScheme.onBackground) }
         }
-        Text("My Profile", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Navy)
+        Text("My Profile", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(24.dp))
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -82,8 +82,8 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(user?.displayName ?: "REVISE User", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy)
-                Text(user?.email ?: "Not signed in", fontSize = 13.sp, color = Color.Gray)
+                Text(user?.displayName ?: "REVISE User", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text(user?.email ?: "Not signed in", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
 
                 if (user == null) {
@@ -121,7 +121,7 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Text(if (loading) "Connecting..." else "Continue with Google")
                     }
@@ -141,32 +141,32 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
                             }
                         }
                     ) {
-                        Text("Sign Out", color = Navy)
+                        Text("Sign Out", color = MaterialTheme.colorScheme.onBackground)
                     }
                 }
                 message?.let {
                     Spacer(Modifier.height(10.dp))
-                    Text(it, fontSize = 12.sp, color = if (user != null) Color(0xFF287A45) else Color.Gray)
+                    Text(it, fontSize = 12.sp, color = if (user != null) Color(0xFF287A45) else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
         Spacer(Modifier.height(22.dp))
-        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Account Information", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Navy)
+                    Text("Account Information", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                     if (user != null) TextButton(onClick = { editedName = user?.displayName.orEmpty(); showNameEditor = true }) { Text("Edit", color = Gold) }
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Name", fontSize = 12.sp, color = Color.Gray)
-                Text(user?.displayName ?: "Not signed in", fontSize = 14.sp, color = Navy)
+                Text("Name", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(user?.displayName ?: "Not signed in", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
                 Spacer(Modifier.height(8.dp))
-                Text("Google Email", fontSize = 12.sp, color = Color.Gray)
-                Text(user?.email ?: "—", fontSize = 14.sp, color = Navy)
+                Text("Google Email", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(user?.email ?: "—", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
                 Spacer(Modifier.height(8.dp))
-                Text("Sign-in Method", fontSize = 12.sp, color = Color.Gray)
-                Text(if (user == null) "—" else "Google", fontSize = 14.sp, color = Navy)
+                Text("Sign-in Method", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (user == null) "—" else "Google", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
             }
         }
         if (showNameEditor) {
@@ -195,12 +195,12 @@ fun ProfileScreen(onBack: (() -> Unit)? = null) {
         Card(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.padding(18.dp)) {
-                Text("About REVISE", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Navy)
+                Text("About REVISE", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                 Spacer(Modifier.height(5.dp))
-                Text("REVISE is a Personal Growth & Life Management App designed to help you build better habits, track your goals, and review your daily progress across personal, intellectual, spiritual growth and self-care.", fontSize = 12.sp, color = Color.Gray, lineHeight = 18.sp)
+                Text("REVISE is a Personal Growth & Life Management App designed to help you build better habits, track your goals, and review your daily progress across personal, intellectual, spiritual growth and self-care.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
                 Spacer(Modifier.height(12.dp))
                 DeveloperCredit()
             }
@@ -222,12 +222,12 @@ private fun ProfileInfoCard(title: String, description: String) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(18.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Navy)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.height(5.dp))
-            Text(description, fontSize = 12.sp, color = Color.Gray)
+            Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
