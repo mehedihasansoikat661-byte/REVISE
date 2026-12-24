@@ -121,7 +121,7 @@ fun ProgressScreen(
     val completedDayCare = weekCare.filter { it.date < today.toString() }
     val spiritualTrackedDays = completedDaySpiritual.map { it.date }.distinct().size
     val careTrackedDays = completedDayCare.map { it.date }.distinct().size
-    val spiritualRatio = ratio(completedDaySpiritual.count { it.completed }, spiritualTrackedDays * 9)
+    val spiritualRatio = ratio(completedDaySpiritual.count { it.completed }, spiritualTrackedDays * 8)
     val careRatio = ratio(completedDayCare.count { it.completed }, careTrackedDays * 6)
     val activeDays = (weekStudy.map { it.date } + weekSkill.map { it.date } + weekSpiritual.map { it.date } + weekCare.map { it.date }).distinct().size
 
@@ -157,7 +157,7 @@ fun ProgressScreen(
                     accent = IntellectualInk, targetAvailable = skillTargets.isNotEmpty()
                 )
                 "Spiritual Growth" -> CompletionDetail(
-                    spiritual.map { it.date to it.completed }, 9, SpiritualInk,
+                    spiritual.map { it.date to it.completed }, 8, SpiritualInk,
                     listOf("Five Daily Prayers", "Tahajjud", "Quran Reading & Listening", "Hadith Reading")
                 )
                 "Self-Care" -> CompletionDetail(
@@ -595,7 +595,7 @@ private fun OverallDetail(
     val spiritualDone = spiritualRecords.count { inSelectedPeriod(it.date) && it.completed }
     val careDone = careRecords.count { inSelectedPeriod(it.date) && it.completed }
     val daysCount = (java.time.temporal.ChronoUnit.DAYS.between(start, end).toInt() + 1).coerceAtLeast(1)
-    val spiritualTotal = daysCount * 9
+    val spiritualTotal = daysCount * 8
     val careTotal = daysCount * 6
     val activeDays = (studyRecords.filter { inSelectedPeriod(it.date) }.map { it.date } +
         skillRecords.filter { inSelectedPeriod(it.date) }.map { it.date } +
@@ -628,7 +628,9 @@ private fun OverallDetail(
         }
         Text("Growth Reports", color = MaterialTheme.colorScheme.onBackground, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
         Report("Personal Growth", "Study time: ${formatMinutes(study)}", "Study targets: $targetMet / ${periodTargets.size}", ratio(targetMet, periodTargets.size), "Subject checklist: ${subjects.count { it.completed }} / ${subjects.size}")
-        Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Skill targets met: $skillTargetMet / ${periodSkillTargets.size}", if (periodSkillTargets.isNotEmpty()) ratio(skillTargetMet, periodSkillTargets.size) else ratio(routines.count { it.completed }, routines.size), "Routines completed: ${routines.count { it.completed }} / ${routines.size} · Books completed: ${books.count { it.completed }} / ${books.size}")
+        val skillTargetMinutes = periodSkillTargets.sumOf { it.hours * 60 + it.minutes }
+    val skillAchievement = if (skillTargetMinutes > 0) skill.toFloat() / skillTargetMinutes else ratio(routines.count { it.completed }, routines.size)
+    Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Skill targets met: $skillTargetMet / ${periodSkillTargets.size} · ${if (skillTargetMinutes > 0) (skillAchievement * 100).toInt() else (skillAchievement * 100).toInt()}% of target", skillAchievement.coerceIn(0f, 1f), "Routines completed: ${routines.count { it.completed }} / ${routines.size} · Books completed: ${books.count { it.completed }} / ${books.size}")
         Report("Spiritual Growth", "Completed: $spiritualDone / $spiritualTotal", "Saved activity records", ratio(spiritualDone, spiritualTotal), "Prayers, Tahajjud, Quran and Hadith")
         Report("Self-Care", "Completed: $careDone / $careTotal", "Saved habit records", ratio(careDone, careTotal), "Sleep, water, hygiene, exercise and self-control")
     }
@@ -651,7 +653,7 @@ private fun Report(title: String, primary: String, secondary: String, progress: 
             Text(title, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(primary, color = MaterialTheme.colorScheme.onBackground, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
             Text(secondary, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
-            LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), color = TargetBlue)
+            LinearProgressIndicator(progress = progress.coerceIn(0f, 1f), modifier = Modifier.fillMaxWidth().padding(top = 9.dp), color = TargetBlue)
             Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
         }
     }

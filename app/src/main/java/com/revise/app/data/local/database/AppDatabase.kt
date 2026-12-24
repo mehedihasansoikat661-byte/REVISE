@@ -26,7 +26,7 @@ import com.revise.app.data.local.entity.SelfCareRecordEntity
 
 @Database(
     entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class, SpiritualRecordEntity::class, SelfCareRecordEntity::class, SkillTimeTargetEntity::class, SkillPermanentTargetEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -87,6 +87,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("INSERT OR REPLACE INTO spiritual_records (date, activity, completed) SELECT date, 'Quran Reading / Listening', MAX(completed) FROM spiritual_records WHERE activity IN ('Quran Reading', 'Quran Listening', 'Quran Reading / Listening') GROUP BY date")
+                database.execSQL("DELETE FROM spiritual_records WHERE activity IN ('Quran Reading', 'Quran Listening')")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -97,7 +104,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "revise_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
                     .also { INSTANCE = it }
             }

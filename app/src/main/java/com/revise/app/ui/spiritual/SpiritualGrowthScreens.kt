@@ -35,6 +35,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 private val prayerActivities = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+private const val DHUHR_KEY = "Dhuhr"
+private const val QURAN_KEY = "Quran Reading / Listening"
 
 @Composable
 private fun SpiritualTrackerScreen(
@@ -52,8 +54,16 @@ private fun SpiritualTrackerScreen(
     } catch (_: DateTimeParseException) {
         false
     }
-    val completedActivities = activities.count { activity ->
-        records.any { it.date == date && it.activity == activity && it.completed }
+    val isFriday = runCatching { LocalDate.parse(date).dayOfWeek == java.time.DayOfWeek.FRIDAY }.getOrDefault(false)
+    val visibleActivities = if (title == "Five Daily Prayers Tracker" && isFriday) activities.map { if (it == DHUHR_KEY) "Dhuhr / Jumu'ah" else it } else activities
+    fun storageKey(activity: String): String = when (activity) {
+        "Dhuhr / Jumu'ah" -> DHUHR_KEY
+        "Quran Reading / Listening" -> QURAN_KEY
+        else -> activity
+    }
+    val completedActivities = visibleActivities.count { activity ->
+        val key = storageKey(activity)
+        records.any { it.date == date && it.activity == key && it.completed }
     }
 
     Scaffold { padding ->
@@ -90,9 +100,10 @@ private fun SpiritualTrackerScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(8.dp))
-                activities.forEach { activity ->
+                visibleActivities.forEach { activity ->
+                    val key = storageKey(activity)
                     val checked = records.any {
-                        it.date == date && it.activity == activity && it.completed
+                        it.date == date && it.activity == key && it.completed
                     }
                     Card(
                         modifier = Modifier
@@ -114,7 +125,7 @@ private fun SpiritualTrackerScreen(
                                         dao.saveRecord(
                                             SpiritualRecordEntity(
                                                 date = date,
-                                                activity = activity,
+                                                activity = key,
                                                 completed = value
                                             )
                                         )
@@ -143,7 +154,7 @@ fun TahajjudTrackerScreen(dao: SpiritualDao, onBack: () -> Unit) {
 fun QuranReadingListeningScreen(dao: SpiritualDao, onBack: () -> Unit) {
     SpiritualTrackerScreen(
         "Quran Reading & Listening",
-        listOf("Quran Reading", "Quran Listening"),
+        listOf("Quran Reading / Listening"),
         dao,
         onBack
     )

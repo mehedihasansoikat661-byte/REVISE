@@ -76,7 +76,7 @@ fun HomeScreen(
     val todayStudyTarget = studyTargets.firstOrNull { it.targetDate == today }?.let { it.hours * 60 + it.minutes } ?: 0
     val todaySkillMinutes = skillTimes.filter { it.date == today }.sumOf { it.hours * 60 + it.minutes }
     val todaySkillTarget = skillTargets.filter { it.targetDate == today }.sumOf { it.hours * 60 + it.minutes }
-    val spiritualCompleted = spiritualRecords.count { it.date == today && it.completed }.coerceAtMost(9)
+    val spiritualCompleted = spiritualRecords.count { it.date == today && it.completed }.coerceAtMost(8)
     val selfCareCompleted = selfCareRecords.count { it.date == today && it.completed }.coerceAtMost(6)
     val todaySkillTargets = skillTargets.filter { it.targetDate == today }
     val skillCompleted = todaySkillTargets.count { target ->
@@ -84,15 +84,15 @@ fun HomeScreen(
     }
     val studyCompleted = if (todayStudyMinutes > 0) 1 else 0
     val completedToday = spiritualCompleted + selfCareCompleted + skillCompleted + studyCompleted
-    val totalToday = 16 + todaySkillTargets.size
+    val totalToday = 15 + todaySkillTargets.size
     val remainingToday = (totalToday - completedToday).coerceAtLeast(0)
 
     val personalProgress = when {
-        todayStudyTarget > 0 -> (todayStudyMinutes.toFloat() / todayStudyTarget).coerceIn(0f, 1f)
+        todayStudyTarget > 0 -> todayStudyMinutes.toFloat() / todayStudyTarget
         todayStudyMinutes > 0 -> 1f
         else -> 0f
     }
-    val intellectualProgress = if (todaySkillTarget > 0) (todaySkillMinutes.toFloat() / todaySkillTarget).coerceIn(0f, 1f) else 0f
+    val intellectualProgress = if (todaySkillTarget > 0) todaySkillMinutes.toFloat() / todaySkillTarget else 0f
     val spiritualProgress = spiritualCompleted / 9f
     val selfCareProgress = selfCareCompleted / 6f
     val greeting = when (LocalTime.now().hour) {
@@ -185,7 +185,7 @@ private fun GrowthOverviewRow(label: String, progress: Float, accent: Color) {
             Text("${(progress * 100).toInt()}%", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(6.dp))
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(7.dp), color = accent, trackColor = accent.copy(alpha = .13f))
+        LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(7.dp), color = accent, trackColor = accent.copy(alpha = .13f))
     }
 }
 
