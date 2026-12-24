@@ -2,6 +2,7 @@ package com.revise.app.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revise.app.data.local.dao.*
@@ -140,6 +143,27 @@ fun HomeScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             QuickAccessCard("Spiritual Growth", Icons.Filled.Nightlight, SpiritualBg, SpiritualInk, onSpiritualGrowthClick, false, Modifier.weight(1f))
             QuickAccessCard("Self-Care", Icons.Filled.Favorite, SelfCareBg, SelfCareInk, onSelfCareClick, false, Modifier.weight(1f))
+        }
+
+        Spacer(Modifier.height(22.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Image(
+                painter = painterResource(id = com.revise.app.R.mipmap.ic_launcher),
+                contentDescription = "REVISE logo",
+                modifier = Modifier.size(42.dp)
+            )
+            Text(
+                text = "REVISE",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 18.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 2.sp
+            )
         }
         Spacer(Modifier.height(12.dp))
     }
