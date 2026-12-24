@@ -656,7 +656,7 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
                     Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = Navy, fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { if (month < YearMonth.now()) month = month.plusMonths(1) }, enabled = month < YearMonth.now()) { Text("›") }
+                    TextButton(onClick = { month = month.plusMonths(1) }) { Text("›") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color.Gray, fontSize = 11.sp) }
