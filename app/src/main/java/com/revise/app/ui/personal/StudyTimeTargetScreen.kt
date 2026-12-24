@@ -24,7 +24,7 @@ fun StudyTimeTargetScreen(
     studyTimeDao: StudyTimeDao,
     onBack: () -> Unit
 ) {
-    var targetDate by remember { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
+    var targetDate by remember { mutableStateOf(LocalDate.now().toString()) }
     var hours by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -77,7 +77,7 @@ fun StudyTimeTargetScreen(
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(6.dp))
-        Text("Set tomorrow's study target in advance, then compare it with your actual study time.")
+        Text("Set a target for today or any date you choose, then compare it with your actual study time.")
 
         Spacer(Modifier.height(20.dp))
         OutlinedTextField(

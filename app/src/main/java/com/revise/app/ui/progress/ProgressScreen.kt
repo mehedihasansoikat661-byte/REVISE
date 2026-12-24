@@ -160,7 +160,7 @@ fun ProgressScreen(
                     selfCare.map { it.date to it.completed }, 6, SelfCareInk,
                     listOf("Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control")
                 )
-                "Overall Performance" -> OverallDetail(study, skillTimes, targets, spiritual, selfCare, subjects, routines, books)
+                "Overall Performance" -> OverallDetail(study, skillTimes, targets, skillTargets, spiritual, selfCare, subjects, routines, books)
                 "Improvement Suggestions" -> SuggestionsDetail(
                     studyExists = weekStudy.isNotEmpty(),
                     studyTargetExists = weekTargets.isNotEmpty(),
@@ -541,6 +541,7 @@ private fun OverallDetail(
     studyRecords: List<StudyTimeEntity>,
     skillRecords: List<SkillTimeEntity>,
     targets: List<StudyTargetEntity>,
+    skillTargets: List<SkillTimeTargetEntity>,
     spiritualRecords: List<SpiritualRecordEntity>,
     careRecords: List<SelfCareRecordEntity>,
     subjects: List<StudySubjectEntity>,
@@ -565,6 +566,11 @@ private fun OverallDetail(
     val targetMet = periodTargets.count { target ->
         val actual = studyRecords.firstOrNull { it.date == target.targetDate }
         actual != null && actual.hours * 60 + actual.minutes >= target.hours * 60 + target.minutes
+    }
+    val periodSkillTargets = skillTargets.filter { inSelectedPeriod(it.targetDate) }
+    val skillTargetMet = periodSkillTargets.count { target ->
+        skillRecords.filter { it.date == target.targetDate && it.skill == target.skill }
+            .sumOf { it.hours * 60 + it.minutes } >= target.hours * 60 + target.minutes
     }
     val spiritualDone = spiritualRecords.count { inSelectedPeriod(it.date) && it.completed }
     val careDone = careRecords.count { inSelectedPeriod(it.date) && it.completed }
@@ -602,7 +608,7 @@ private fun OverallDetail(
         }
         Text("Growth Reports", color = MaterialTheme.colorScheme.onBackground, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
         Report("Personal Growth", "Study time: ${formatMinutes(study)}", "Study targets: $targetMet / ${periodTargets.size}", ratio(targetMet, periodTargets.size), "Subject checklist: ${subjects.count { it.completed }} / ${subjects.size}")
-        Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Routines completed: ${routines.count { it.completed }} / ${routines.size}", ratio(routines.count { it.completed }, routines.size), "Books completed: ${books.count { it.completed }} / ${books.size}")
+        Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Skill targets met: $skillTargetMet / ${periodSkillTargets.size}", if (periodSkillTargets.isNotEmpty()) ratio(skillTargetMet, periodSkillTargets.size) else ratio(routines.count { it.completed }, routines.size), "Routines completed: ${routines.count { it.completed }} / ${routines.size} · Books completed: ${books.count { it.completed }} / ${books.size}")
         Report("Spiritual Growth", "Completed: $spiritualDone / $spiritualTotal", "Saved activity records", ratio(spiritualDone, spiritualTotal), "Prayers, Tahajjud, Quran and Hadith")
         Report("Self-Care", "Completed: $careDone / $careTotal", "Saved habit records", ratio(careDone, careTotal), "Sleep, water, hygiene, exercise and self-control")
     }
