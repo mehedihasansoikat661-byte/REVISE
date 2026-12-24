@@ -146,17 +146,17 @@ fun HomeScreen(
 
 @Composable
 private fun DailyMotivationCard(item: DailyMotivationItem) {
-    Card(Modifier.fillMaxWidth().padding(bottom = 18.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Gold.copy(alpha = .45f)), colors = CardDefaults.cardColors(containerColor = Navy)) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 18.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color(0xFFF5D98A).copy(alpha = .55f)), colors = CardDefaults.cardColors(containerColor = Color(0xFF263B50))) {
         Column(Modifier.padding(18.dp)) {
-            Text("DAILY MOTIVATION", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("DAILY MOTIVATION", color = Color(0xFFF5D98A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(9.dp))
             Text(item.message, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp)
             if (item.reference.isNotBlank()) {
                 Spacer(Modifier.height(7.dp))
-                Text(item.reference, color = Gold, fontSize = 12.sp)
+                Text(item.reference, color = Color(0xFFF5D98A), fontSize = 12.sp)
             } else {
                 Spacer(Modifier.height(5.dp))
-                Text(item.category, color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                Text(item.category, color = Color(0xFFF5D98A), fontSize = 10.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
