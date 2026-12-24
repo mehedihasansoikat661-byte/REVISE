@@ -66,7 +66,8 @@ fun ProgressScreen(
     studySubjectDao: StudySubjectDao,
     intellectualDao: IntellectualDao,
     spiritualDao: SpiritualDao,
-    selfCareDao: SelfCareDao
+    selfCareDao: SelfCareDao,
+    initialPage: String = "Dashboard"
 ) {
     val study by studyTimeDao.getAllStudyRecords().collectAsState(initial = emptyList())
     val targets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
@@ -78,7 +79,7 @@ fun ProgressScreen(
     val spiritual by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
     val selfCare by selfCareDao.getAllRecords().collectAsState(initial = emptyList())
 
-    var page by remember { mutableStateOf("Dashboard") }
+    var page by remember { mutableStateOf(initialPage) }
     val allHistory = remember(study, skillTimes, spiritual, selfCare) {
         buildList {
             study.forEach { add(ActivityRow(it.date, "Personal Growth", "Study time recorded: ${it.hours}h ${it.minutes}m", true)) }
