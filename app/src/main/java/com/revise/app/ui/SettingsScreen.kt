@@ -43,7 +43,7 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, dat
     var busy by remember { mutableStateOf(false) }
     var cloudBusy by remember { mutableStateOf(false) }
     var cloudMessage by remember { mutableStateOf("") }
-    var autoCloudSync by remember { mutableStateOf(prefs.getBoolean("cloud_auto_sync", false)) }
+    var autoCloudSync by remember { mutableStateOf(prefs.getBoolean("cloud_auto_sync", true)) }
     var infoDialog by remember { mutableStateOf<String?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
     var resetBusy by remember { mutableStateOf(false) }
