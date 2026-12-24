@@ -281,7 +281,7 @@ private fun GrowthSectionScreen(
             .padding(20.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text("← Back to Home", color = Navy)
+            Text("← Back to Home", color = MaterialTheme.colorScheme.onBackground)
         }
 
         Spacer(Modifier.height(12.dp))
@@ -289,7 +289,7 @@ private fun GrowthSectionScreen(
             title,
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold,
-            color = Navy
+            color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(20.dp))
 
@@ -309,14 +309,14 @@ private fun GrowthSectionScreen(
                         }
                     },
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Text(
                     activity,
                     modifier = Modifier.padding(18.dp),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Navy
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
         }
