@@ -1,5 +1,6 @@
 package com.revise.app.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -145,7 +146,7 @@ fun HomeScreen(
 
 @Composable
 private fun DailyMotivationCard(item: DailyMotivationItem) {
-    Card(Modifier.fillMaxWidth().padding(bottom = 18.dp), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Navy)) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 18.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Gold.copy(alpha = .45f)), colors = CardDefaults.cardColors(containerColor = Navy)) {
         Column(Modifier.padding(18.dp)) {
             Text("DAILY MOTIVATION", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(9.dp))
