@@ -88,7 +88,13 @@ fun ProgressScreen(
             targets.forEach { add(ActivityRow(it.targetDate, "Personal Growth", "Study target set: ${it.hours}h ${it.minutes}m", false, true)) }
             skillTimes.forEach { add(ActivityRow(it.date, "Intellectual Growth", "${it.skill}: ${it.hours}h ${it.minutes}m actual learning time", true)) }
             skillTargets.forEach { add(ActivityRow(it.targetDate, "Intellectual Growth", "${it.skill}: target ${it.hours}h ${it.minutes}m", false, true)) }
-            spiritual.forEach { add(ActivityRow(it.date, "Spiritual Growth", it.activity, it.completed)) }
+            spiritual.forEach {
+                val activityLabel = when {
+                    it.activity == "Dhuhr" && parseDate(it.date)?.dayOfWeek == java.time.DayOfWeek.FRIDAY -> "Dhuhr / Jumu'ah"
+                    else -> it.activity
+                }
+                add(ActivityRow(it.date, "Spiritual Growth", activityLabel, it.completed))
+            }
             selfCare.forEach { add(ActivityRow(it.date, "Self-Care", it.activity, it.completed)) }
         }.sortedByDescending { it.date }
     }
@@ -691,10 +697,10 @@ private fun SuggestionsDetail(
         Text("Suggestions based on your recent activity", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
         suggestions.forEachIndexed { index, text ->
             val title = when {
-                text.contains("পড়াশোনার") || text.contains("পড়ার") -> "Study Consistency"
-                text.contains("দক্ষতা") -> "Skill Development"
-                text.contains("ইবাদত") -> "Spiritual"
-                text.contains("স্বাস্থ্য") -> "Self-Care"
+                text.contains("পড়াশোনার") || text.contains("পড়ার") || text.contains("পড়াশোনা") -> "Study Consistency"
+                text.contains("দক্ষতা") || text.contains("Skill") -> "Skill Development"
+                text.contains("Spiritual") || text.contains("আধ্যাত্মিক") || text.contains("ইবাদত") -> "Spiritual"
+                text.contains("Self-Care") || text.contains("স্বাস্থ্য") -> "Self-Care"
                 else -> "Keep Going"
             }
             Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(15.dp)) {
