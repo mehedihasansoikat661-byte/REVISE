@@ -128,7 +128,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                             showSelfCare = false
                         },
                         icon = {
-                            NavigationTabIcon(index = index, tint = if (selectedTab == index) Gold else Navy)
+                            NavigationTabIcon(index = index, tint = if (selectedTab == index) Gold else if (isDarkMode) Color(0xFFE6E8EF) else Navy)
                         },
                         label = { Text(title) }
                     )
