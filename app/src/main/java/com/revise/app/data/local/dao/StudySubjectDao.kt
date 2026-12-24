@@ -6,6 +6,23 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StudySubjectDao {
+    @Query("SELECT * FROM study_daily_entries WHERE date = :date ORDER BY subject COLLATE NOCASE")
+    fun getDailyEntries(date: String): Flow<List<com.revise.app.data.local.entity.StudyDailyEntryEntity>>
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addDailyEntry(entry: com.revise.app.data.local.entity.StudyDailyEntryEntity): Long
+    @Query("UPDATE study_daily_entries SET completed = :completed WHERE date = :date AND subject = :subject")
+    suspend fun setDailyCompletion(date: String, subject: String, completed: Boolean)
+    @Query("UPDATE OR IGNORE study_daily_entries SET subject = :newName WHERE date = :date AND subject = :oldName")
+    suspend fun renameDailyEntry(date: String, oldName: String, newName: String): Int
+    @Query("DELETE FROM study_daily_entries WHERE date = :date AND subject = :subject")
+    suspend fun deleteDailyEntry(date: String, subject: String)
+    @Query("SELECT * FROM study_daily_entries")
+    suspend fun backupDailyEntries(): List<com.revise.app.data.local.entity.StudyDailyEntryEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun restoreDailyEntries(rows: List<com.revise.app.data.local.entity.StudyDailyEntryEntity>)
+    @Query("DELETE FROM study_daily_entries")
+    suspend fun clearDailyEntries()
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addSubject(subject: StudySubjectEntity)
     @Query("UPDATE study_subjects SET completed = :completed WHERE subject = :subject")

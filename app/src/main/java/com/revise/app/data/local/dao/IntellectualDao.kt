@@ -13,6 +13,14 @@ interface IntellectualDao {
  @Query("DELETE FROM skill_time_records WHERE skill=:name") suspend fun deleteSkillTimeRecords(name:String)
  @Query("DELETE FROM skill_time_targets WHERE skill=:name") suspend fun deleteSkillTimeTargets(name:String)
  @Query("DELETE FROM skills WHERE name=:name") suspend fun deleteSkill(name:String)
+ @Query("SELECT * FROM skill_daily_entries WHERE date=:date ORDER BY skill COLLATE NOCASE") fun getDailySkillEntries(date:String):Flow<List<SkillDailyEntryEntity>>
+ @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun addDailySkillEntry(entry:SkillDailyEntryEntity):Long
+ @Query("UPDATE skill_daily_entries SET completed=:completed WHERE date=:date AND skill=:skill") suspend fun setDailySkillCompletion(date:String,skill:String,completed:Boolean)
+ @Query("UPDATE OR IGNORE skill_daily_entries SET skill=:newName WHERE date=:date AND skill=:oldName") suspend fun renameDailySkillEntry(date:String,oldName:String,newName:String):Int
+ @Query("DELETE FROM skill_daily_entries WHERE date=:date AND skill=:skill") suspend fun deleteDailySkillEntry(date:String,skill:String)
+ @Query("SELECT * FROM skill_daily_entries") suspend fun backupDailySkillEntries():List<SkillDailyEntryEntity>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreDailySkillEntries(rows:List<SkillDailyEntryEntity>)
+ @Query("DELETE FROM skill_daily_entries") suspend fun clearDailySkillEntries()
  @Query("SELECT * FROM skill_routines ORDER BY id DESC") fun getRoutines(): Flow<List<SkillRoutineEntity>>
  @Insert suspend fun addRoutine(item:SkillRoutineEntity)
  @Query("UPDATE skill_routines SET title=:title WHERE id=:id") suspend fun updateRoutine(id:Long,title:String)
