@@ -36,7 +36,7 @@ private val Background = Color(0xFFF7F8FC)
 private const val WEB_CLIENT_ID = "980680438555-l2nons9jrana60ju68arrak4agbhr4ri.apps.googleusercontent.com"
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val activity = context.findActivity()
     val auth = remember { FirebaseAuth.getInstance() }
@@ -49,6 +49,9 @@ fun ProfileScreen() {
     Column(
         modifier = Modifier.fillMaxSize().background(Background).padding(20.dp)
     ) {
+        if (onBack != null) {
+            TextButton(onClick = onBack) { Text("← Back", color = Navy) }
+        }
         Text("My Profile", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Navy)
         Spacer(Modifier.height(24.dp))
 
