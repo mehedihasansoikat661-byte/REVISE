@@ -35,4 +35,17 @@ object CloudSyncManager {
             ?: error("The cloud backup is incomplete.")
         BackupManager.restoreFromJson(database, payload)
     }
+
+    suspend fun restoreOrCreate(uid: String, database: AppDatabase) {
+        require(uid.isNotBlank()) { "Sign in with Google before syncing." }
+        val snapshot = backupDocument(uid).get().await()
+        if (snapshot.exists()) {
+            require(snapshot.getString("app") == "REVISE") { "The cloud backup is not a valid REVISE backup." }
+            val payload = snapshot.getString("payload")
+                ?: error("The cloud backup is incomplete.")
+            BackupManager.restoreFromJson(database, payload)
+        } else {
+            syncNow(uid, database)
+        }
+    }
 }
