@@ -66,7 +66,7 @@ fun HomeScreen(
     val studyRecords by studyTimeDao.getAllStudyRecords().collectAsState(initial = emptyList())
     val studyTargets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
     val skillTimes by intellectualDao.getSkillTimeRecords().collectAsState(initial = emptyList())
-    val skillTargets by intellectualDao.getPermanentSkillTargets().collectAsState(initial = emptyList())
+    val skillTargets by intellectualDao.getSkillTimeTargets().collectAsState(initial = emptyList())
     val spiritualRecords by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
     val selfCareRecords by selfCareDao.getAllRecords().collectAsState(initial = emptyList())
     val motivation = remember(context) { MotivationLibrary.next(context) }
@@ -75,15 +75,16 @@ fun HomeScreen(
     val todayStudyMinutes = todayStudy?.let { it.hours * 60 + it.minutes } ?: 0
     val todayStudyTarget = studyTargets.firstOrNull { it.targetDate == today }?.let { it.hours * 60 + it.minutes } ?: 0
     val todaySkillMinutes = skillTimes.filter { it.date == today }.sumOf { it.hours * 60 + it.minutes }
-    val permanentSkillTarget = skillTargets.sumOf { it.hours * 60 + it.minutes }
+    val todaySkillTarget = skillTargets.filter { it.targetDate == today }.sumOf { it.hours * 60 + it.minutes }
     val spiritualCompleted = spiritualRecords.count { it.date == today && it.completed }.coerceAtMost(9)
     val selfCareCompleted = selfCareRecords.count { it.date == today && it.completed }.coerceAtMost(6)
-    val skillCompleted = skillTargets.count { target ->
+    val todaySkillTargets = skillTargets.filter { it.targetDate == today }
+    val skillCompleted = todaySkillTargets.count { target ->
         skillTimes.any { it.date == today && it.skill == target.skill && (it.hours > 0 || it.minutes > 0) }
     }
     val studyCompleted = if (todayStudyMinutes > 0) 1 else 0
     val completedToday = spiritualCompleted + selfCareCompleted + skillCompleted + studyCompleted
-    val totalToday = 16 + skillTargets.size
+    val totalToday = 16 + todaySkillTargets.size
     val remainingToday = (totalToday - completedToday).coerceAtLeast(0)
 
     val personalProgress = when {
@@ -91,7 +92,7 @@ fun HomeScreen(
         todayStudyMinutes > 0 -> 1f
         else -> 0f
     }
-    val intellectualProgress = if (permanentSkillTarget > 0) (todaySkillMinutes.toFloat() / permanentSkillTarget).coerceIn(0f, 1f) else 0f
+    val intellectualProgress = if (todaySkillTarget > 0) (todaySkillMinutes.toFloat() / todaySkillTarget).coerceIn(0f, 1f) else 0f
     val spiritualProgress = spiritualCompleted / 9f
     val selfCareProgress = selfCareCompleted / 6f
     val greeting = when (LocalTime.now().hour) {

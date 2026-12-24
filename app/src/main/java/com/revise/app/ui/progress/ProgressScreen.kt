@@ -82,10 +82,12 @@ fun ProgressScreen(
     val selfCare by selfCareDao.getAllRecords().collectAsState(initial = emptyList())
 
     var page by remember { mutableStateOf(initialPage) }
-    val allHistory = remember(study, skillTimes, spiritual, selfCare) {
+    val allHistory = remember(study, targets, skillTimes, skillTargets, spiritual, selfCare) {
         buildList {
             study.forEach { add(ActivityRow(it.date, "Personal Growth", "Study time recorded: ${it.hours}h ${it.minutes}m", true)) }
-            skillTimes.forEach { add(ActivityRow(it.date, "Intellectual Growth", "${it.skill}: ${it.hours}h ${it.minutes}m", true)) }
+            targets.forEach { add(ActivityRow(it.targetDate, "Personal Growth", "Study target set: ${it.hours}h ${it.minutes}m", true)) }
+            skillTimes.forEach { add(ActivityRow(it.date, "Intellectual Growth", "${it.skill}: ${it.hours}h ${it.minutes}m actual learning time", true)) }
+            skillTargets.forEach { add(ActivityRow(it.targetDate, "Intellectual Growth", "${it.skill}: target ${it.hours}h ${it.minutes}m", true)) }
             spiritual.forEach { add(ActivityRow(it.date, "Spiritual Growth", it.activity, it.completed)) }
             selfCare.forEach { add(ActivityRow(it.date, "Self-Care", it.activity, it.completed)) }
         }.sortedByDescending { it.date }
@@ -99,14 +101,24 @@ fun ProgressScreen(
     val weekCare = selfCare.filter { inRange(it.date, from, today) }
     val studyMins = weekStudy.sumOf { it.hours * 60 + it.minutes }
     val skillMins = weekSkill.sumOf { it.hours * 60 + it.minutes }
-    val targetCount = targets.count { t ->
+    val weekTargets = targets.filter { inRange(it.targetDate, from, today) }
+    val targetCount = weekTargets.count { t ->
         val actual = study.firstOrNull { it.date == t.targetDate }
         actual != null && actual.hours * 60 + actual.minutes >= t.hours * 60 + t.minutes
     }
+    val weekTargetMissed = weekTargets.any { target ->
+        val actual = study.firstOrNull { it.date == target.targetDate }
+        actual == null || actual.hours * 60 + actual.minutes < target.hours * 60 + target.minutes
+    }
+    val weekSkillTargets = skillTargets.filter { inRange(it.targetDate, from, today) }
+    val weekSkillTargetMissed = weekSkillTargets.any { target ->
+        weekSkill.filter { it.date == target.targetDate && it.skill == target.skill }
+            .sumOf { it.hours * 60 + it.minutes } < target.hours * 60 + target.minutes
+    }
     val spiritualDone = weekSpiritual.count { it.completed }
     val careDone = weekCare.count { it.completed }
-    val spiritualRatio = ratio(spiritualDone, weekSpiritual.size)
-    val careRatio = ratio(careDone, weekCare.size)
+    val spiritualRatio = ratio(spiritualDone, 7 * 9)
+    val careRatio = ratio(careDone, 7 * 6)
     val activeDays = (weekStudy.map { it.date } + weekSkill.map { it.date } + weekSpiritual.map { it.date } + weekCare.map { it.date }).distinct().size
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -137,7 +149,7 @@ fun ProgressScreen(
                 )
                 "Intellectual Growth" -> GrowthChartDetail(
                     title = page, records = skillTimes.groupBy { it.date }.map { (date, rows) -> date to rows.sumOf { it.hours * 60 + it.minutes } },
-                    targetRecords = skillTargets.associate { it.targetDate to (it.hours * 60 + it.minutes) },
+                    targetRecords = skillTargets.groupBy { it.targetDate }.mapValues { (_, rows) -> rows.sumOf { it.hours * 60 + it.minutes } },
                     accent = IntellectualInk, targetAvailable = skillTargets.isNotEmpty()
                 )
                 "Spiritual Growth" -> CompletionDetail(
@@ -150,8 +162,16 @@ fun ProgressScreen(
                 )
                 "Overall Performance" -> OverallDetail(study, skillTimes, targets, spiritual, selfCare, subjects, routines, books)
                 "Improvement Suggestions" -> SuggestionsDetail(
-                    weekStudy.isNotEmpty(), targets.isNotEmpty() && targetCount < targets.size,
-                    weekSkill.isNotEmpty(), spiritualRatio, weekSpiritual.isNotEmpty(), careRatio, weekSelfCareExists = weekCare.isNotEmpty()
+                    studyExists = weekStudy.isNotEmpty(),
+                    studyTargetExists = weekTargets.isNotEmpty(),
+                    studyTargetMissed = weekTargetMissed,
+                    skillExists = weekSkill.isNotEmpty(),
+                    skillTargetExists = weekSkillTargets.isNotEmpty(),
+                    skillTargetMissed = weekSkillTargetMissed,
+                    spiritualRatio = spiritualRatio,
+                    spiritualExists = weekSpiritual.isNotEmpty(),
+                    careRatio = careRatio,
+                    weekSelfCareExists = weekCare.isNotEmpty()
                 )
                 "Activity History" -> HistoryDetail(allHistory)
             }
@@ -204,7 +224,7 @@ private fun WideCard(title: String, subtitle: String, bg: Color, ink: Color, kin
 @Composable
 private fun DetailHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 8.dp, end = 18.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Navy) }
+        IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground) }
         Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
     }
 }
@@ -612,14 +632,28 @@ private fun Report(title: String, primary: String, secondary: String, progress: 
 }
 
 @Composable
-private fun SuggestionsDetail(studyExists: Boolean, targetMissed: Boolean, skillExists: Boolean, spiritualRatio: Float, spiritualExists: Boolean, careRatio: Float, weekSelfCareExists: Boolean) {
+private fun SuggestionsDetail(
+    studyExists: Boolean,
+    studyTargetExists: Boolean,
+    studyTargetMissed: Boolean,
+    skillExists: Boolean,
+    skillTargetExists: Boolean,
+    skillTargetMissed: Boolean,
+    spiritualRatio: Float,
+    spiritualExists: Boolean,
+    careRatio: Float,
+    weekSelfCareExists: Boolean
+) {
     val suggestions = buildList {
-        if (!studyExists) add("প্রতিদিনের পড়াশোনার সময় লিখে রাখুন, যাতে নিজের অগ্রগতি বুঝতে পারেন।")
-        else if (targetMissed) add("প্রতিদিনের পড়াশোনার লক্ষ্য পূরণে আরও মনোযোগ দিন এবং নিয়মিত পড়ার অভ্যাস গড়ে তুলুন।")
-        if (!skillExists) add("দক্ষতা শেখার জন্য প্রতিদিন নির্দিষ্ট সময় রাখুন এবং শেখার সময় নিয়মিত রেকর্ড করুন।")
-        if (!spiritualExists || spiritualRatio < .7f) add("যেসব ইবাদত ও আধ্যাত্মিক কার্যক্রম অসম্পূর্ণ থাকছে, সেগুলো নিয়মিত সম্পন্ন করার চেষ্টা করুন।")
-        if (!weekSelfCareExists || careRatio < .7f) add("প্রতিদিনের স্বাস্থ্য ও নিজের যত্নের অভ্যাসগুলো নিয়মিত বজায় রাখুন।")
-        if (isEmpty()) add("চমৎকার! বর্তমান ধারাবাহিকতা বজায় রাখুন এবং ধীরে ধীরে আরও উন্নতি করুন।")
+        if (!studyExists) add("গত ৭ দিনে পড়াশোনার সময়ের কোনো রেকর্ড নেই। প্রতিদিনের পড়ার সময় লিখে রাখুন।")
+        else if (!studyTargetExists) add("পড়াশোনা হচ্ছে, তবে এই সময়সীমায় কোনো Study Time Target নেই। প্রতিদিনের জন্য বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।")
+        else if (studyTargetMissed) add("কিছু দিনের পড়ার সময় নির্ধারিত লক্ষ্যের চেয়ে কম। ছোট সেশনে ভাগ করে লক্ষ্য পূরণের চেষ্টা করুন।")
+        if (!skillExists) add("গত ৭ দিনে Skill Learning Time রেকর্ড নেই। শেখার সময় লিখে অগ্রগতি পরিমাপ করুন।")
+        else if (!skillTargetExists) add("Skill শেখার সময় রেকর্ড হচ্ছে, কিন্তু দৈনিক Skill Target নেই। প্রতিটি দক্ষতার জন্য নির্দিষ্ট লক্ষ্য দিন।")
+        else if (skillTargetMissed) add("কিছু Skill-এর Actual Time নির্ধারিত Target-এর চেয়ে কম। যে দক্ষতায় ঘাটতি আছে, সেটির জন্য আলাদা সময় রাখুন।")
+        if (!spiritualExists || spiritualRatio < .7f) add("গত ৭ দিনের Spiritual Tracker-এ ধারাবাহিকতা কম। পাঁচ ওয়াক্ত নামাজসহ প্রতিদিনের নির্ধারিত কাজগুলো পূরণে মনোযোগ দিন।")
+        if (!weekSelfCareExists || careRatio < .7f) add("গত ৭ দিনের Self-Care রেকর্ড অসম্পূর্ণ। পানি, ঘুম, পরিচ্ছন্নতা ও ব্যায়ামের অভ্যাসগুলো নিয়মিত ট্র্যাক করুন।")
+        if (isEmpty()) add("গত ৭ দিনের রেকর্ডে ভালো ধারাবাহিকতা দেখা যাচ্ছে। এই অভ্যাস বজায় রাখুন এবং লক্ষ্য ধীরে ধীরে বাড়ান।")
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Suggestions based on your recent activity", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
@@ -709,12 +743,12 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
                                         .weight(1f)
                                         .aspectRatio(1f)
                                         .padding(2.dp)
-                                        .background(if (selected) Color(0xFFE8EEFF) else Color.Transparent, RoundedCornerShape(9.dp))
+                                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(9.dp))
                                         .clickable { selectedDate = date },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(number.toString(), color = if (selected) Navy else MaterialTheme.colorScheme.onSurface, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp)
+                                        Text(number.toString(), color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp)
                                         if (hasRecords) Box(Modifier.padding(top = 2.dp).size(4.dp).background(Color(0xFF27966A), RoundedCornerShape(50)))
                                     }
                                 }

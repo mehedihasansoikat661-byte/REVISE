@@ -61,6 +61,7 @@ fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
                         if (oldName != newName) {
                             dao.renameSkillTimeRecords(oldName, newName)
                             dao.renameSkillTimeTargets(oldName, newName)
+                            dao.renamePermanentSkillTarget(oldName, newName)
                         }
                         editingSkill = null
                         name = ""
@@ -103,6 +104,7 @@ fun SkillLearningTrackerScreen(dao: IntellectualDao, onBack: () -> Unit) {
                 scope.launch {
                     dao.deleteSkillTimeRecords(skillName)
                     dao.deleteSkillTimeTargets(skillName)
+                    dao.deletePermanentSkillTarget(skillName)
                     dao.deleteSkill(skillName)
                     if (editingSkill == skillName) { editingSkill = null; name = ""; note = "" }
                 }
