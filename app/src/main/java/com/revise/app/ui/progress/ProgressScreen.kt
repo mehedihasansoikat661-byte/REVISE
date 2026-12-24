@@ -59,7 +59,7 @@ private val HistoryInk = Color(0xFF34445E)
 private val TargetBlue = Color(0xFF4776D0)
 private val ActualGreen = Color(0xFF27966A)
 
-private data class ActivityRow(val date: String, val group: String, val label: String, val done: Boolean)
+private data class ActivityRow(val date: String, val group: String, val label: String, val done: Boolean, val isPlan: Boolean = false)
 
 @Composable
 fun ProgressScreen(
@@ -85,9 +85,9 @@ fun ProgressScreen(
     val allHistory = remember(study, targets, skillTimes, skillTargets, spiritual, selfCare) {
         buildList {
             study.forEach { add(ActivityRow(it.date, "Personal Growth", "Study time recorded: ${it.hours}h ${it.minutes}m", true)) }
-            targets.forEach { add(ActivityRow(it.targetDate, "Personal Growth", "Study target set: ${it.hours}h ${it.minutes}m", true)) }
+            targets.forEach { add(ActivityRow(it.targetDate, "Personal Growth", "Study target set: ${it.hours}h ${it.minutes}m", false, true)) }
             skillTimes.forEach { add(ActivityRow(it.date, "Intellectual Growth", "${it.skill}: ${it.hours}h ${it.minutes}m actual learning time", true)) }
-            skillTargets.forEach { add(ActivityRow(it.targetDate, "Intellectual Growth", "${it.skill}: target ${it.hours}h ${it.minutes}m", true)) }
+            skillTargets.forEach { add(ActivityRow(it.targetDate, "Intellectual Growth", "${it.skill}: target ${it.hours}h ${it.minutes}m", false, true)) }
             spiritual.forEach { add(ActivityRow(it.date, "Spiritual Growth", it.activity, it.completed)) }
             selfCare.forEach { add(ActivityRow(it.date, "Self-Care", it.activity, it.completed)) }
         }.sortedByDescending { it.date }
@@ -325,7 +325,7 @@ private fun GrowthChartDetail(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     days.forEachIndexed { i, date ->
-                        Text(if (period == "Weekly") date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH) else date.dayOfMonth.toString(), color = if (i == index) Navy else Color.Gray, fontSize = 10.sp, fontWeight = if (i == index) FontWeight.Bold else FontWeight.Normal)
+                        Text(if (period == "Weekly") date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH) else date.dayOfMonth.toString(), color = if (i == index) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, fontWeight = if (i == index) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -425,7 +425,7 @@ private fun ChartPlot(
             val safeIndex = selected.coerceIn(0, actual.lastIndex)
             val marker = point(safeIndex, actual[safeIndex])
             drawLine(Color.Gray.copy(alpha = .7f), Offset(marker.x, top), Offset(marker.x, bottom), 1.dp.toPx())
-            drawCircle(Navy, 5.dp.toPx(), marker)
+            drawCircle(Color(0xFF4776D0), 5.dp.toPx(), marker)
         }
     }
 }
@@ -697,7 +697,7 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
                     items(years) { year ->
                         Text(
                             text = year.toString(),
-                            color = if (year == month.year) Navy else Color.DarkGray,
+                            color = if (year == month.year) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             fontWeight = if (year == month.year) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.fillMaxWidth().clickable {
                                 month = month.withYear(year)
@@ -719,8 +719,9 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
     val recordedDates = rows.map { it.date }.toSet()
     val firstOffset = month.atDay(1).dayOfWeek.value - 1
     val selectedRows = rows.filter { it.date == selectedDate }
-    val completedRows = selectedRows.filter { it.done }
-    val missedRows = selectedRows.filter { !it.done }
+    val planRows = selectedRows.filter { it.isPlan }
+    val completedRows = selectedRows.filter { it.done && !it.isPlan }
+    val missedRows = selectedRows.filter { !it.done && !it.isPlan }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Calendar view — select a date to see its records.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
@@ -767,6 +768,9 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
             }
         }
         Text("Selected date: $selectedDate", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+        Text("Saved Targets", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        if (planRows.isEmpty()) Text("No targets saved for this date.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+        planRows.forEach { row -> HistoryRecordCard(row) }
         Text("Completed Activities", color = Color(0xFF27966A), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         if (completedRows.isEmpty()) Text("No completed activities recorded for this date.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
         completedRows.forEach { row -> HistoryRecordCard(row) }
