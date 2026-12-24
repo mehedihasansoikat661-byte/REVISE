@@ -109,11 +109,11 @@ fun ProgressScreen(
     val careRatio = ratio(careDone, weekCare.size)
     val activeDays = (weekStudy.map { it.date } + weekSkill.map { it.date } + weekSpiritual.map { it.date } + weekCare.map { it.date }).distinct().size
 
-    Column(Modifier.fillMaxSize().background(Page)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (page == "Dashboard") {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp)) {
-                Text("Progress & Performance", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Navy)
-                Text("Your growth, one day at a time.", fontSize = 13.sp, color = Color.Gray, modifier = Modifier.padding(top = 5.dp, bottom = 18.dp))
+                Text("Progress & Performance", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text("Your growth, one day at a time.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp, bottom = 18.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     GrowthCard("Personal Growth", PersonalBg, PersonalInk, Modifier.weight(1f), "study") { page = "Personal Growth" }
                     GrowthCard("Intellectual Growth", IntellectualBg, IntellectualInk, Modifier.weight(1f), "brain") { page = "Intellectual Growth" }
@@ -203,9 +203,9 @@ private fun WideCard(title: String, subtitle: String, bg: Color, ink: Color, kin
 
 @Composable
 private fun DetailHeader(title: String, onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Page).padding(start = 8.dp, end = 18.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 8.dp, end = 18.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Navy) }
-        Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Navy)
+        Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
     }
 }
 
@@ -267,13 +267,13 @@ private fun GrowthChartDetail(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 TextButton(onClick = { weekOffset--; selectedIndex = 6 }) { Text("‹ Previous") }
-                Text(when (weekOffset) { 0 -> "This week"; -1 -> "Last week"; else -> if (weekOffset < 0) "${-weekOffset} weeks ago" else "${weekOffset} weeks ahead" }, color = Navy, fontWeight = FontWeight.SemiBold)
+                Text(when (weekOffset) { 0 -> "This week"; -1 -> "Last week"; else -> if (weekOffset < 0) "${-weekOffset} weeks ago" else "${weekOffset} weeks ahead" }, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
                 TextButton(onClick = { if (weekOffset < 0) weekOffset++; selectedIndex = 6 }, enabled = weekOffset < 0) { Text("Next ›") }
             }
         }
-        Card(Modifier.fillMaxWidth().padding(top = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+        Card(Modifier.fillMaxWidth().padding(top = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp)) {
-                Text(if (title == "Personal Growth") "Study Time" else "Skill Development Time", color = Navy, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(if (title == "Personal Growth") "Study Time" else "Skill Development Time", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 10.dp, bottom = 8.dp)) {
                     Legend(TargetBlue, "Target")
                     Legend(ActualGreen, "Actual")
@@ -310,20 +310,20 @@ private fun GrowthChartDetail(
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text("Selected day", color = Color.Gray, fontSize = 11.sp)
-                        Text(days.getOrNull(index)?.format(DateTimeFormatter.ofPattern("dd MMM yyyy")) ?: "—", color = Navy, fontWeight = FontWeight.SemiBold)
+                        Text("Selected day", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        Text(days.getOrNull(index)?.format(DateTimeFormatter.ofPattern("dd MMM yyyy")) ?: "—", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Actual", color = Color.Gray, fontSize = 11.sp)
+                        Text("Actual", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         Text(formatMinutes(actualSelected), color = ActualGreen, fontWeight = FontWeight.Bold)
                     }
                     if (targetAvailable) Column(horizontalAlignment = Alignment.End) {
-                        Text("Target", color = Color.Gray, fontSize = 11.sp)
+                        Text("Target", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         Text(goalSelected?.let { formatMinutes(it) } ?: "Not set", color = TargetBlue, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (!targetAvailable) Text("Set daily targets for your skills to compare target time with actual learning time.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
-                Text("Drag across the chart to select a day. Use the week controls to move between weeks.", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                if (!targetAvailable) Text("Set daily targets for your skills to compare target time with actual learning time.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                Text("Drag across the chart to select a day. Use the week controls to move between weeks.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
             }
         }
     }
@@ -414,7 +414,7 @@ private fun ChartPlot(
 private fun Legend(color: Color, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(9.dp)) { drawCircle(color) }
-        Text(text, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(start = 5.dp))
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(start = 5.dp))
     }
 }
 
@@ -450,12 +450,12 @@ private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: 
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { offset-- }) { Text("‹ Previous") }
-            Text(dateLabel, color = Navy, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(dateLabel, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             TextButton(onClick = { if (offset < 0) offset++ }, enabled = offset < 0) { Text("Next ›") }
         }
-        Text("Completed / Total", color = Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-        Text("Daily activities completed", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+        Text("Completed / Total", color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text("Daily activities completed", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(15.dp)) {
             Column(Modifier.padding(14.dp)) {
                 Text(if (period == "Daily") "${values.firstOrNull() ?: 0} / $totalPerDay" else "Daily completion across this period", color = accent, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -486,7 +486,7 @@ private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: 
                     days.forEach { date ->
                         Text(
                             if (period == "Weekly") date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH) else date.dayOfMonth.toString(),
-                            color = Color.Gray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 9.sp
                         )
                     }
@@ -494,13 +494,13 @@ private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: 
             }
         }
         if (period != "Daily") {
-            Text("Daily Records", color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+            Text("Daily Records", color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
             days.forEachIndexed { index, date ->
                 val completed = values[index]
-                Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(13.dp)) {
+                Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(13.dp)) {
                     Column(Modifier.padding(13.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(date.format(DateTimeFormatter.ofPattern("EEE, dd MMM")), color = Navy, fontWeight = FontWeight.SemiBold)
+                            Text(date.format(DateTimeFormatter.ofPattern("EEE, dd MMM")), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
                             Text("$completed / $totalPerDay", color = accent, fontWeight = FontWeight.Bold)
                         }
                         LinearProgressIndicator(
@@ -512,7 +512,7 @@ private fun CompletionDetail(records: List<Pair<String, Boolean>>, totalPerDay: 
                 }
             }
         }
-        Text("Activities: ${activityNames.joinToString(" • ")}", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+        Text("Activities: ${activityNames.joinToString(" • ")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
@@ -568,7 +568,7 @@ private fun OverallDetail(
                 "Monthly" -> today.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
                 else -> "This week · ${start.format(DateTimeFormatter.ofPattern("dd MMM"))} – ${end.format(DateTimeFormatter.ofPattern("dd MMM"))}"
             },
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 6.dp)
         )
@@ -580,7 +580,7 @@ private fun OverallDetail(
             Metric("Active Days", "$activeDays / $daysCount", Modifier.weight(1f))
             Metric("Study Targets", "$targetMet / ${periodTargets.size}", Modifier.weight(1f))
         }
-        Text("Growth Reports", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+        Text("Growth Reports", color = MaterialTheme.colorScheme.onBackground, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
         Report("Personal Growth", "Study time: ${formatMinutes(study)}", "Study targets: $targetMet / ${periodTargets.size}", ratio(targetMet, periodTargets.size), "Subject checklist: ${subjects.count { it.completed }} / ${subjects.size}")
         Report("Intellectual Growth", "Skill time: ${formatMinutes(skill)}", "Routines completed: ${routines.count { it.completed }} / ${routines.size}", ratio(routines.count { it.completed }, routines.size), "Books completed: ${books.count { it.completed }} / ${books.size}")
         Report("Spiritual Growth", "Completed: $spiritualDone / $spiritualTotal", "Saved activity records", ratio(spiritualDone, spiritualTotal), "Prayers, Tahajjud, Quran and Hadith")
@@ -590,23 +590,23 @@ private fun OverallDetail(
 
 @Composable
 private fun Metric(title: String, value: String, modifier: Modifier) {
-    Card(modifier.padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+    Card(modifier.padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Text(title, color = Color.Gray, fontSize = 11.sp)
-            Text(value, color = Navy, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 5.dp))
+            Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(value, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 5.dp))
         }
     }
 }
 
 @Composable
 private fun Report(title: String, primary: String, secondary: String, progress: Float, note: String) {
-    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(15.dp)) {
         Column(Modifier.padding(15.dp)) {
-            Text(title, color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(primary, color = Navy, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
-            Text(secondary, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+            Text(title, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(primary, color = MaterialTheme.colorScheme.onBackground, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+            Text(secondary, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
             LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().padding(top = 9.dp), color = TargetBlue)
-            Text(note, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+            Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
         }
     }
 }
@@ -622,7 +622,7 @@ private fun SuggestionsDetail(studyExists: Boolean, targetMissed: Boolean, skill
         if (isEmpty()) add("চমৎকার! বর্তমান ধারাবাহিকতা বজায় রাখুন এবং ধীরে ধীরে আরও উন্নতি করুন।")
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("Suggestions based on your recent activity", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
+        Text("Suggestions based on your recent activity", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
         suggestions.forEachIndexed { index, text ->
             val title = when {
                 text.contains("পড়াশোনার") || text.contains("পড়ার") -> "Study Consistency"
@@ -631,10 +631,10 @@ private fun SuggestionsDetail(studyExists: Boolean, targetMissed: Boolean, skill
                 text.contains("স্বাস্থ্য") -> "Self-Care"
                 else -> "Keep Going"
             }
-            Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+            Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(15.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(title, color = SuggestionsInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(text, color = Navy, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
+                    Text(text, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
                 }
             }
         }
@@ -651,7 +651,7 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
         val yearListState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (month.year - 1900).coerceIn(0, 200))
         AlertDialog(
             onDismissRequest = { showYearPicker = false },
-            title = { Text("Select Year", color = Navy, fontWeight = FontWeight.Bold) },
+            title = { Text("Select Year", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold) },
             text = {
                 LazyColumn(state = yearListState, modifier = Modifier.fillMaxWidth().height(280.dp)) {
                     items(years) { year ->
@@ -669,11 +669,11 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showYearPicker = false }) { Text("Close", color = Navy) }
+                TextButton(onClick = { showYearPicker = false }) { Text("Close", color = MaterialTheme.colorScheme.onBackground) }
             },
-            containerColor = Color.White,
-            titleContentColor = Navy,
-            textContentColor = Navy
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurface
         )
     }
     val recordedDates = rows.map { it.date }.toSet()
@@ -683,18 +683,18 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
     val missedRows = selectedRows.filter { !it.done }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Text("Calendar view — select a date to see its records.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+        Text("Calendar view — select a date to see its records.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp))
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(15.dp)) {
             Column(Modifier.padding(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
                     TextButton(onClick = { showYearPicker = true }) {
-                        Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = Navy, fontWeight = FontWeight.Bold)
+                        Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
                     }
                     TextButton(onClick = { month = month.plusMonths(1) }) { Text("›") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color.Gray, fontSize = 11.sp) }
+                    listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
                 }
                 repeat(6) { week ->
                     Row(Modifier.fillMaxWidth()) {
@@ -714,7 +714,7 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(number.toString(), color = if (selected) Navy else Color(0xFF34445E), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp)
+                                        Text(number.toString(), color = if (selected) Navy else MaterialTheme.colorScheme.onSurface, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, fontSize = 12.sp)
                                         if (hasRecords) Box(Modifier.padding(top = 2.dp).size(4.dp).background(Color(0xFF27966A), RoundedCornerShape(50)))
                                     }
                                 }
@@ -726,30 +726,30 @@ private fun HistoryDetail(rows: List<ActivityRow>) {
                 }
             }
         }
-        Text("Selected date: $selectedDate", color = Navy, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+        Text("Selected date: $selectedDate", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
         Text("Completed Activities", color = Color(0xFF27966A), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        if (completedRows.isEmpty()) Text("No completed activities recorded for this date.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+        if (completedRows.isEmpty()) Text("No completed activities recorded for this date.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
         completedRows.forEach { row -> HistoryRecordCard(row) }
         Text("Missed Activities", color = Color(0xFFB26A20), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
-        if (missedRows.isEmpty()) Text("No missed activities recorded for this date.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+        if (missedRows.isEmpty()) Text("No missed activities recorded for this date.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
         missedRows.forEach { row -> HistoryRecordCard(row) }
     }
 }
 
 @Composable
 private fun HistoryRecordCard(row: ActivityRow) {
-    Card(Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+    Card(Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(12.dp)) {
-            Text(row.group, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text(row.label, color = Navy, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(row.group, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(row.label, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
 
 @Composable
 private fun EmptyState(message: String) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
-        Text(message, color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
+        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
     }
 }
 
