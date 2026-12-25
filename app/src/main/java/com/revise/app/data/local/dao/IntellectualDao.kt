@@ -13,6 +13,7 @@ interface IntellectualDao {
  @Query("DELETE FROM skill_time_records WHERE skill=:name") suspend fun deleteSkillTimeRecords(name:String)
  @Query("DELETE FROM skill_time_targets WHERE skill=:name") suspend fun deleteSkillTimeTargets(name:String)
  @Query("DELETE FROM skills WHERE name=:name") suspend fun deleteSkill(name:String)
+ @Query("SELECT * FROM skill_daily_entries ORDER BY date DESC, skill COLLATE NOCASE") fun getAllDailySkillEntries():Flow<List<SkillDailyEntryEntity>>
  @Query("SELECT * FROM skill_daily_entries WHERE date=:date ORDER BY skill COLLATE NOCASE") fun getDailySkillEntries(date:String):Flow<List<SkillDailyEntryEntity>>
  @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun addDailySkillEntry(entry:SkillDailyEntryEntity):Long
  @Query("UPDATE skill_daily_entries SET completed=:completed WHERE date=:date AND skill=:skill") suspend fun setDailySkillCompletion(date:String,skill:String,completed:Boolean)
