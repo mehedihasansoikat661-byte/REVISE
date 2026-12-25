@@ -61,6 +61,14 @@ private fun SpiritualTrackerScreen(
         "Quran Reading / Listening" -> QURAN_KEY
         else -> activity
     }
+    LaunchedEffect(date, visibleActivities) {
+        if (validDate) visibleActivities.forEach { activity ->
+            val key = storageKey(activity)
+            if (records.none { it.date == date && it.activity == key }) {
+                dao.saveRecord(SpiritualRecordEntity(date = date, activity = key, completed = false))
+            }
+        }
+    }
     val completedActivities = visibleActivities.count { activity ->
         val key = storageKey(activity)
         records.any { it.date == date && it.activity == key && it.completed }
