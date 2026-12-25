@@ -40,6 +40,13 @@ interface IntellectualDao {
  @Insert suspend fun addSkillTime(record:SkillTimeEntity)
  @Query("UPDATE skill_time_records SET date=:date, skill=:skill, hours=:hours, minutes=:minutes WHERE id=:id") suspend fun updateSkillTime(id:Long,date:String,skill:String,hours:Int,minutes:Int)
  @Query("DELETE FROM skill_time_records WHERE id=:id") suspend fun deleteSkillTime(id:Long)
+ @Query("SELECT * FROM book_reading_entries ORDER BY date DESC, bookTitle COLLATE NOCASE") fun getBookReadingEntries():Flow<List<BookReadingEntryEntity>>
+ @Query("SELECT * FROM book_reading_entries WHERE date=:date AND bookTitle=:bookTitle") fun getBookReadingEntry(date:String, bookTitle:String):Flow<BookReadingEntryEntity?>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveBookReadingEntry(entry:BookReadingEntryEntity)
+ @Query("DELETE FROM book_reading_entries WHERE date=:date AND bookTitle=:bookTitle") suspend fun deleteBookReadingEntry(date:String, bookTitle:String)
+ @Query("SELECT * FROM book_reading_entries") suspend fun backupBookReadingEntries():List<BookReadingEntryEntity>
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun restoreBookReadingEntries(rows:List<BookReadingEntryEntity>)
+ @Query("DELETE FROM book_reading_entries") suspend fun clearBookReadingEntries()
  @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE") fun getBooks():Flow<List<BookEntity>>
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveBook(book:BookEntity)
  @Query("DELETE FROM books WHERE title=:title") suspend fun deleteBook(title:String)
