@@ -54,6 +54,13 @@ fun SelfCareScreen(dao: SelfCareDao, onBack: () -> Unit) {
     } catch (_: DateTimeParseException) {
         false
     }
+    LaunchedEffect(date) {
+        if (validDate) selfCareActivities.forEach { activity ->
+            if (records.none { it.date == date && it.activity == activity }) {
+                dao.saveRecord(SelfCareRecordEntity(date = date, activity = activity, completed = false))
+            }
+        }
+    }
     val completed = selfCareActivities.count { activity ->
         records.any { it.date == date && it.activity == activity && it.completed }
     }
