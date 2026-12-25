@@ -4,6 +4,7 @@ name: REVISE Android Build
   push:
     branches:
       - main
+      - feature/book-history-and-smart-suggestions
   workflow_dispatch:
 
 jobs:
