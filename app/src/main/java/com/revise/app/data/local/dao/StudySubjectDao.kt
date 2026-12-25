@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StudySubjectDao {
+    @Query("SELECT * FROM study_daily_entries ORDER BY date DESC, subject COLLATE NOCASE")
+    fun getAllDailyEntries(): Flow<List<com.revise.app.data.local.entity.StudyDailyEntryEntity>>
     @Query("SELECT * FROM study_daily_entries WHERE date = :date ORDER BY subject COLLATE NOCASE")
     fun getDailyEntries(date: String): Flow<List<com.revise.app.data.local.entity.StudyDailyEntryEntity>>
     @Insert(onConflict = OnConflictStrategy.IGNORE)
