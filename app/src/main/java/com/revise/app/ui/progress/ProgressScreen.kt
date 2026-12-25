@@ -674,6 +674,7 @@ private fun SuggestionsDetail(
     studyRoutineEntries: List<StudyDailyEntryEntity>,
     skillRecords: List<SkillTimeEntity>,
     skillTargets: List<SkillTimeTargetEntity>,
+    skillRoutineEntries: List<SkillDailyEntryEntity>,
     spiritualRecords: List<SpiritualRecordEntity>,
     selfCareRecords: List<SelfCareRecordEntity>,
     bookRecords: List<BookReadingEntryEntity>
