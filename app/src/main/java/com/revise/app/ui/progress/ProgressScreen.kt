@@ -569,7 +569,6 @@ private fun OverallDetail(
     skillRecords: List<SkillTimeEntity>,
     targets: List<StudyTargetEntity>,
     skillTargets: List<SkillTimeTargetEntity>,
-    skillRoutineEntries: List<SkillDailyEntryEntity>,
     spiritualRecords: List<SpiritualRecordEntity>,
     careRecords: List<SelfCareRecordEntity>,
     subjects: List<StudySubjectEntity>,
