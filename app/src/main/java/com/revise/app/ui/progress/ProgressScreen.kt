@@ -700,11 +700,13 @@ private fun SuggestionsDetail(
         val targetMinutes = target.hours * 60 + target.minutes
         if (actual < targetMinutes) "${target.skill} — ${target.targetDate}: Target ${formatMinutes(targetMinutes)}, Actual ${formatMinutes(actual)}; ঘাটতি ${formatMinutes(targetMinutes - actual)}। এই Skill-এর জন্য আলাদা অনুশীলনের সময় রাখুন।" else null
     }
-    val bookIssues = bookRecords.filter { it.date < LocalDate.now().toString() && it.actualPages < it.targetPages }
+    val bookIssues = bookRecords.filter { it.date < LocalDate.now().toString() && it.targetPages > 0 && it.actualPages < it.targetPages }
         .map { "${it.bookTitle} — ${it.date}: Target ${it.targetPages} পৃষ্ঠা, Actual ${it.actualPages} পৃষ্ঠা; ঘাটতি ${it.targetPages - it.actualPages} পৃষ্ঠা। পরের দিনে নির্দিষ্ট কয়েক পৃষ্ঠা পড়ার পরিকল্পনা করুন।" }
+    val bookNoTarget = bookRecords.filter { it.date < LocalDate.now().toString() && it.targetPages == 0 && it.actualPages > 0 }
+        .map { "${it.bookTitle} — ${it.date}: ${it.actualPages} পৃষ্ঠা পড়েছেন, কিন্তু Target সেট করা ছিল না। পরের দিনের জন্য একটি বাস্তবসম্মত পৃষ্ঠা-লক্ষ্য নির্ধারণ করুন।" }
     val routineSkillIssues = skillRoutineEntries.filter { !it.completed && it.date < LocalDate.now().toString() }
         .map { "Skill Development Routine — " + it.skill + " (" + it.date + "): অনুশীলন সম্পন্ন হয়নি। পরের দিন অন্তত ১৫–২০ মিনিট হাতে-কলমে অনুশীলন করুন।" }
-    val intellectualMessages = skillIssues + bookIssues + routineSkillIssues
+    val intellectualMessages = skillIssues + bookIssues + bookNoTarget + routineSkillIssues
     val intellectualSummary = when {
         intellectualMessages.isNotEmpty() -> intellectualMessages
         skillTargets.isNotEmpty() || bookRecords.isNotEmpty() -> listOf("গত ৭ দিনের Skill ও Reading target পূরণ হয়েছে। নিয়মিত অনুশীলন ও পড়া চালিয়ে যান।")
