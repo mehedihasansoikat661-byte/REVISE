@@ -74,7 +74,9 @@ fun ProgressScreen(
     val study by studyTimeDao.getAllStudyRecords().collectAsState(initial = emptyList())
     val targets by studyTargetDao.getAllTargets().collectAsState(initial = emptyList())
     val subjects by studySubjectDao.getAllSubjects().collectAsState(initial = emptyList())
+    val studyDailyEntries by studySubjectDao.getAllDailyEntries().collectAsState(initial = emptyList())
     val skillTimes by intellectualDao.getSkillTimeRecords().collectAsState(initial = emptyList())
+    val skillDailyEntries by intellectualDao.getAllDailySkillEntries().collectAsState(initial = emptyList())
     val skillTargets by intellectualDao.getSkillTimeTargets().collectAsState(initial = emptyList())
     val routines by intellectualDao.getRoutines().collectAsState(initial = emptyList())
     val books by intellectualDao.getBooks().collectAsState(initial = emptyList())
@@ -176,8 +178,10 @@ fun ProgressScreen(
                 "Improvement Suggestions" -> SuggestionsDetail(
                     studyRecords = weekStudy,
                     studyTargets = weekTargets,
+                    studyRoutineEntries = studyDailyEntries.filter { inRange(it.date, from, today) },
                     skillRecords = weekSkill,
                     skillTargets = weekSkillTargets,
+                    skillRoutineEntries = skillDailyEntries.filter { inRange(it.date, from, today) },
                     spiritualRecords = weekSpiritual,
                     selfCareRecords = weekCare,
                     bookRecords = bookReadingEntries.filter { inRange(it.date, from, today) }
@@ -565,6 +569,7 @@ private fun OverallDetail(
     skillRecords: List<SkillTimeEntity>,
     targets: List<StudyTargetEntity>,
     skillTargets: List<SkillTimeTargetEntity>,
+    skillRoutineEntries: List<SkillDailyEntryEntity>,
     spiritualRecords: List<SpiritualRecordEntity>,
     careRecords: List<SelfCareRecordEntity>,
     subjects: List<StudySubjectEntity>,
@@ -666,6 +671,7 @@ private fun Report(title: String, primary: String, secondary: String, progress: 
 private fun SuggestionsDetail(
     studyRecords: List<StudyTimeEntity>,
     studyTargets: List<StudyTargetEntity>,
+    studyRoutineEntries: List<StudyDailyEntryEntity>,
     skillRecords: List<SkillTimeEntity>,
     skillTargets: List<SkillTimeTargetEntity>,
     spiritualRecords: List<SpiritualRecordEntity>,
@@ -679,8 +685,10 @@ private fun SuggestionsDetail(
         val targetMinutes = target.hours * 60 + target.minutes
         if (actual < targetMinutes) "Study Time — ${target.targetDate}: Target ${formatMinutes(targetMinutes)}, Actual ${formatMinutes(actual)}; ঘাটতি ${formatMinutes(targetMinutes - actual)}। পরের দিন এই ঘাটতি পুষিয়ে নিতে ছোট সেশনে পড়ুন।" else null
     }
+    val routineStudyIssues = studyRoutineEntries.filter { !it.completed && it.date < LocalDate.now().toString() }
+        .map { "Study Routine — " + it.subject + " (" + it.date + "): কাজটি সম্পন্ন হয়নি। পরের দিন এই বিষয়টি ছোট একটি নির্দিষ্ট অধ্যায়ে ভাগ করে শুরু করুন।" }
     val personalMessages = when {
-        studyIssues.isNotEmpty() -> studyIssues
+        studyIssues.isNotEmpty() || routineStudyIssues.isNotEmpty() -> studyIssues + routineStudyIssues
         studyTargets.isNotEmpty() -> listOf("গত ৭ দিনের নির্ধারিত Study Time Target পূরণ হয়েছে। এই ধারাবাহিকতা বজায় রাখুন।")
         studyRecords.isNotEmpty() -> listOf("Study Time রেকর্ড আছে, কিন্তু Target সেট করা নেই। প্রতিদিনের জন্য বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।")
         else -> emptyList()
@@ -694,7 +702,9 @@ private fun SuggestionsDetail(
     }
     val bookIssues = bookRecords.filter { it.date < LocalDate.now().toString() && it.actualPages < it.targetPages }
         .map { "${it.bookTitle} — ${it.date}: Target ${it.targetPages} পৃষ্ঠা, Actual ${it.actualPages} পৃষ্ঠা; ঘাটতি ${it.targetPages - it.actualPages} পৃষ্ঠা। পরের দিনে নির্দিষ্ট কয়েক পৃষ্ঠা পড়ার পরিকল্পনা করুন।" }
-    val intellectualMessages = skillIssues + bookIssues
+    val routineSkillIssues = skillRoutineEntries.filter { !it.completed && it.date < LocalDate.now().toString() }
+        .map { "Skill Development Routine — " + it.skill + " (" + it.date + "): অনুশীলন সম্পন্ন হয়নি। পরের দিন অন্তত ১৫–২০ মিনিট হাতে-কলমে অনুশীলন করুন।" }
+    val intellectualMessages = skillIssues + bookIssues + routineSkillIssues
     val intellectualSummary = when {
         intellectualMessages.isNotEmpty() -> intellectualMessages
         skillTargets.isNotEmpty() || bookRecords.isNotEmpty() -> listOf("গত ৭ দিনের Skill ও Reading target পূরণ হয়েছে। নিয়মিত অনুশীলন ও পড়া চালিয়ে যান।")
