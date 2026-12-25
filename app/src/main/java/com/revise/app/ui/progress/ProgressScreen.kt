@@ -78,6 +78,7 @@ fun ProgressScreen(
     val skillTargets by intellectualDao.getSkillTimeTargets().collectAsState(initial = emptyList())
     val routines by intellectualDao.getRoutines().collectAsState(initial = emptyList())
     val books by intellectualDao.getBooks().collectAsState(initial = emptyList())
+    val bookReadingEntries by intellectualDao.getBookReadingEntries().collectAsState(initial = emptyList())
     val spiritual by spiritualDao.getAllRecords().collectAsState(initial = emptyList())
     val selfCare by selfCareDao.getAllRecords().collectAsState(initial = emptyList())
 
@@ -96,6 +97,7 @@ fun ProgressScreen(
                 add(ActivityRow(it.date, "Spiritual Growth", activityLabel, it.completed))
             }
             selfCare.forEach { add(ActivityRow(it.date, "Self-Care", it.activity, it.completed)) }
+            bookReadingEntries.forEach { add(ActivityRow(it.date, "Intellectual Growth", "${it.bookTitle}: ${it.actualPages}/${it.targetPages} pages read", it.actualPages >= it.targetPages)) }
         }.sortedByDescending { it.date }
     }
 
@@ -172,18 +174,13 @@ fun ProgressScreen(
                 )
                 "Overall Performance" -> OverallDetail(study, skillTimes, targets, skillTargets, spiritual, selfCare, subjects, routines, books)
                 "Improvement Suggestions" -> SuggestionsDetail(
-                    studyExists = weekStudy.isNotEmpty() || weekTargets.isNotEmpty(),
-                    studyTargetExists = weekTargets.isNotEmpty(),
-                    studyTargetMissed = weekTargetMissed,
-                    skillExists = weekSkill.isNotEmpty() || weekSkillTargets.isNotEmpty(),
-                    skillTargetExists = weekSkillTargets.isNotEmpty(),
-                    skillTargetMissed = weekSkillTargetMissed,
-                    spiritualRatio = spiritualRatio,
-                    spiritualExists = weekSpiritual.isNotEmpty(),
-                    spiritualEvaluated = spiritualTrackedDays > 0,
-                    careRatio = careRatio,
-                    weekSelfCareExists = weekCare.isNotEmpty(),
-                    careEvaluated = careTrackedDays > 0
+                    studyRecords = weekStudy,
+                    studyTargets = weekTargets,
+                    skillRecords = weekSkill,
+                    skillTargets = weekSkillTargets,
+                    spiritualRecords = weekSpiritual,
+                    selfCareRecords = weekCare,
+                    bookRecords = bookReadingEntries.filter { inRange(it.date, from, today) }
                 )
                 "Activity History" -> HistoryDetail(allHistory)
             }
@@ -667,52 +664,65 @@ private fun Report(title: String, primary: String, secondary: String, progress: 
 
 @Composable
 private fun SuggestionsDetail(
-    studyExists: Boolean,
-    studyTargetExists: Boolean,
-    studyTargetMissed: Boolean,
-    skillExists: Boolean,
-    skillTargetExists: Boolean,
-    skillTargetMissed: Boolean,
-    spiritualRatio: Float,
-    spiritualExists: Boolean,
-    spiritualEvaluated: Boolean,
-    careRatio: Float,
-    weekSelfCareExists: Boolean,
-    careEvaluated: Boolean
+    studyRecords: List<StudyTimeEntity>,
+    studyTargets: List<StudyTargetEntity>,
+    skillRecords: List<SkillTimeEntity>,
+    skillTargets: List<SkillTimeTargetEntity>,
+    spiritualRecords: List<SpiritualRecordEntity>,
+    selfCareRecords: List<SelfCareRecordEntity>,
+    bookRecords: List<BookReadingEntryEntity>
 ) {
-    val suggestions = listOf(
-        "Personal Growth" to when {
-            !studyExists -> "গত ৭ দিনে পড়াশোনার কোনো Actual Time বা Target রেকর্ড নেই। Study Routine অনুসরণ করে প্রতিদিনের পড়ার সময় লিখুন এবং বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।"
-            !studyTargetExists -> "পড়াশোনার রেকর্ড আছে, কিন্তু নির্দিষ্ট Study Time Target নেই। প্রতিদিনের জন্য বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।"
-            studyTargetMissed -> "গত ৭ দিনে কিছু Study Target পূরণ হয়নি। কোন দিনে কতটা ঘাটতি হয়েছে তা দেখে পড়ার সময় ছোট ছোট সেশনে ভাগ করুন।"
-            else -> "গত ৭ দিনের Study Target ভালোভাবে অনুসরণ করেছেন। এই ধারাবাহিকতা বজায় রাখুন এবং পরবর্তী লক্ষ্য বাস্তবসম্মতভাবে নির্ধারণ করুন।"
-        },
-        "Intellectual Growth" to when {
-            !skillExists -> "গত ৭ দিনে Skill Learning Time বা Skill Target-এর রেকর্ড নেই। একটি Skill বেছে নিয়ে শেখার সময় ও লক্ষ্য লিখে রাখুন।"
-            !skillTargetExists -> "Skill শেখার সময় রেকর্ড হয়েছে, কিন্তু নির্দিষ্ট Skill Target নেই। প্রতিটি Skill-এর জন্য আলাদা সময়ের লক্ষ্য নির্ধারণ করুন।"
-            skillTargetMissed -> "কিছু Skill-এর Actual Time নির্ধারিত Target-এর চেয়ে কম। যে Skill-এ ঘাটতি আছে, সেটির জন্য আলাদা অনুশীলনের সময় রাখুন।"
-            else -> "Skill Development-এর Target ভালোভাবে অনুসরণ করছেন। শেখার ধারাবাহিকতা বজায় রাখুন এবং Reading Books-ও চালিয়ে যান।"
-        },
-        "Spiritual Growth" to when {
-            !spiritualExists -> "গত ৭ দিনে Spiritual Growth-এর কোনো রেকর্ড নেই। পাঁচ ওয়াক্ত নামাজ, তাহাজ্জুদ, Quran Reading/Listening ও Hadith Reading নিয়মিত ট্র্যাক করুন।"
-            !spiritualEvaluated -> "Spiritual Growth-এর পূর্ণ দিনের রেকর্ড এখনো যথেষ্ট নেই। প্রতিদিনের নামাজ ও অন্যান্য ইবাদতের রেকর্ড সম্পন্ন করুন।"
-            spiritualRatio < .7f -> "গত ৭ দিনের Spiritual Tracker-এ ধারাবাহিকতা কম। যে ইবাদতগুলো বাদ পড়ছে, সেগুলোর জন্য নির্দিষ্ট সময় ও স্মরণ করিয়ে দেওয়ার ব্যবস্থা রাখুন।"
-            else -> "Spiritual Growth-এ ভালো ধারাবাহিকতা রয়েছে। নামাজ, Quran, Hadith ও অন্যান্য ইবাদতের অভ্যাস বজায় রাখুন।"
-        },
-        "Self-Care" to when {
-            !weekSelfCareExists -> "গত ৭ দিনে Self-Care-এর কোনো রেকর্ড নেই। ঘুম, পানি পান, পরিচ্ছন্নতা, ব্যায়াম ও Self-Control প্রতিদিন ট্র্যাক করুন।"
-            !careEvaluated -> "Self-Care-এর পূর্ণ দিনের রেকর্ড এখনো যথেষ্ট নেই। প্রতিদিনের অভ্যাসগুলোর চেকলিস্ট সম্পন্ন করে রেকর্ড রাখুন।"
-            careRatio < .7f -> "গত ৭ দিনে Self-Care-এর ধারাবাহিকতা কম। ঘুম, পানি, পরিচ্ছন্নতা ও ব্যায়ামের মধ্যে যেগুলো বাদ পড়ছে সেগুলোতে মনোযোগ দিন।"
-            else -> "Self-Care-এর অভ্যাস ভালোভাবে বজায় রাখছেন। ঘুম, পানি, পরিচ্ছন্নতা ও ব্যায়ামের রুটিন ধরে রাখুন।"
-        }
-    )
+    val suggestions = mutableListOf<Pair<String, List<String>>>()
+
+    val studyIssues = studyTargets.filter { it.targetDate < LocalDate.now().toString() }.mapNotNull { target ->
+        val actual = studyRecords.filter { it.date == target.targetDate }.sumOf { it.hours * 60 + it.minutes }
+        val targetMinutes = target.hours * 60 + target.minutes
+        if (actual < targetMinutes) "Study Time — ${target.targetDate}: Target ${formatMinutes(targetMinutes)}, Actual ${formatMinutes(actual)}; ঘাটতি ${formatMinutes(targetMinutes - actual)}। পরের দিন এই ঘাটতি পুষিয়ে নিতে ছোট সেশনে পড়ুন।" else null
+    }
+    val personalMessages = when {
+        studyIssues.isNotEmpty() -> studyIssues
+        studyTargets.isNotEmpty() -> listOf("গত ৭ দিনের নির্ধারিত Study Time Target পূরণ হয়েছে। এই ধারাবাহিকতা বজায় রাখুন।")
+        studyRecords.isNotEmpty() -> listOf("Study Time রেকর্ড আছে, কিন্তু Target সেট করা নেই। প্রতিদিনের জন্য বাস্তবসম্মত লক্ষ্য নির্ধারণ করুন।")
+        else -> emptyList()
+    }
+    if (personalMessages.isNotEmpty()) suggestions += "Personal Growth" to personalMessages
+
+    val skillIssues = skillTargets.filter { it.targetDate < LocalDate.now().toString() }.mapNotNull { target ->
+        val actual = skillRecords.filter { it.date == target.targetDate && it.skill == target.skill }.sumOf { it.hours * 60 + it.minutes }
+        val targetMinutes = target.hours * 60 + target.minutes
+        if (actual < targetMinutes) "${target.skill} — ${target.targetDate}: Target ${formatMinutes(targetMinutes)}, Actual ${formatMinutes(actual)}; ঘাটতি ${formatMinutes(targetMinutes - actual)}। এই Skill-এর জন্য আলাদা অনুশীলনের সময় রাখুন।" else null
+    }
+    val bookIssues = bookRecords.filter { it.date < LocalDate.now().toString() && it.actualPages < it.targetPages }
+        .map { "${it.bookTitle} — ${it.date}: Target ${it.targetPages} পৃষ্ঠা, Actual ${it.actualPages} পৃষ্ঠা; ঘাটতি ${it.targetPages - it.actualPages} পৃষ্ঠা। পরের দিনে নির্দিষ্ট কয়েক পৃষ্ঠা পড়ার পরিকল্পনা করুন।" }
+    val intellectualMessages = skillIssues + bookIssues
+    val intellectualSummary = when {
+        intellectualMessages.isNotEmpty() -> intellectualMessages
+        skillTargets.isNotEmpty() || bookRecords.isNotEmpty() -> listOf("গত ৭ দিনের Skill ও Reading target পূরণ হয়েছে। নিয়মিত অনুশীলন ও পড়া চালিয়ে যান।")
+        skillRecords.isNotEmpty() -> listOf("Skill শেখার সময় রেকর্ড আছে, কিন্তু Target নেই। প্রতিটি Skill-এর জন্য দৈনিক সময় নির্ধারণ করুন।")
+        else -> emptyList()
+    }
+    if (intellectualSummary.isNotEmpty()) suggestions += "Intellectual Growth" to intellectualSummary
+
+    val spiritualIssues = spiritualRecords.filter { !it.completed && it.date < LocalDate.now().toString() }
+        .map { "${it.activity} — ${it.date}: সম্পন্ন হিসেবে চিহ্নিত হয়নি। পরের দিন এই ইবাদতের জন্য নির্দিষ্ট সময় ও স্মরণ করিয়ে দেওয়ার ব্যবস্থা রাখুন।" }
+    if (spiritualIssues.isNotEmpty()) suggestions += "Spiritual Growth" to spiritualIssues
+
+    val careIssues = selfCareRecords.filter { !it.completed && it.date < LocalDate.now().toString() }
+        .map { "${it.activity} — ${it.date}: সম্পন্ন হয়নি। পরের দিন কাজটি সহজ করতে আগে থেকেই প্রয়োজনীয় প্রস্তুতি রাখুন।" }
+    if (careIssues.isNotEmpty()) suggestions += "Self-Care" to careIssues
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         Text("Suggestions based on your recent activity", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
-        suggestions.forEach { (title, message) ->
+        if (suggestions.isEmpty()) {
+            Text("গত ৭ দিনের কোনো অসম্পূর্ণ লক্ষ্য বা কার্যক্রমের রেকর্ড পাওয়া যায়নি। রেকর্ড যোগ হলে এখানে নির্দিষ্ট সাজেশন দেখানো হবে।", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        suggestions.forEach { (title, messages) ->
             Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(15.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(title, color = SuggestionsInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(message, color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
+                    messages.forEach { message ->
+                        Text("• $message", color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
+                    }
                 }
             }
         }
