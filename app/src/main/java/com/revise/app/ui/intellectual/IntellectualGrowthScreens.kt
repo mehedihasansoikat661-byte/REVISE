@@ -324,6 +324,10 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
             else if (books.none { it.title == readingBook }) entryError = "Select a book from My Books first."
             else if (t == null || a == null || t < 0 || a < 0 || (t == 0 && a == 0)) entryError = "Enter a Target or Actual page count greater than zero."
             else scope.launch {
+                val oldEntry = editingEntry
+                if (oldEntry != null && (oldEntry.date != dateOk || oldEntry.bookTitle != readingBook)) {
+                    dao.deleteBookReadingEntry(oldEntry.date, oldEntry.bookTitle)
+                }
                 dao.saveBookReadingEntry(BookReadingEntryEntity(dateOk, readingBook, t, a))
                 editingEntry = null
                 targetPages = ""; actualPages = ""; entryError = ""
