@@ -52,6 +52,9 @@ object BackupManager {
         val books = JSONArray()
         database.intellectualDao().backupBooks().forEach { books.put(JSONObject().put("title",it.title).put("author",it.author).put("category",it.category).put("currentPage",it.currentPage).put("totalPages",it.totalPages).put("completed",it.completed)) }
         root.put("books", books)
+        val bookReadingEntries = JSONArray()
+        database.intellectualDao().backupBookReadingEntries().forEach { bookReadingEntries.put(JSONObject().put("date", it.date).put("bookTitle", it.bookTitle).put("targetPages", it.targetPages).put("actualPages", it.actualPages)) }
+        root.put("bookReadingEntries", bookReadingEntries)
         val spiritual = JSONArray()
         database.spiritualDao().backupRows().forEach { spiritual.put(JSONObject().put("date",it.date).put("activity",it.activity).put("completed",it.completed)) }
         root.put("spiritualRecords", spiritual)
@@ -84,15 +87,16 @@ object BackupManager {
         val skillTargets = root.optJSONArray("skillTimeTargets")?.let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SkillTimeTargetEntity(o.getString("targetDate"),o.getString("skill"),o.getInt("hours"),o.getInt("minutes")) } } ?: emptyList()
         val permanentSkillTargets = root.optJSONArray("permanentSkillTargets")?.let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SkillPermanentTargetEntity(o.getString("skill"),o.getInt("hours"),o.getInt("minutes")) } } ?: emptyList()
         val books = root.getJSONArray("books").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); BookEntity(o.getString("title"),o.getString("author"),o.getString("category"),o.getInt("currentPage"),o.getInt("totalPages"),o.getBoolean("completed")) } }
+        val bookReadingEntries = root.optJSONArray("bookReadingEntries")?.let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); BookReadingEntryEntity(o.getString("date"),o.getString("bookTitle"),o.getInt("targetPages"),o.getInt("actualPages")) } } ?: emptyList()
         val spiritual = root.getJSONArray("spiritualRecords").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SpiritualRecordEntity(o.getString("date"),o.getString("activity"),o.getBoolean("completed")) } }
         val selfCare = root.getJSONArray("selfCareRecords").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SelfCareRecordEntity(o.getString("date"),o.getString("activity"),o.getBoolean("completed")) } }
 
         database.withTransaction {
             database.studyTimeDao().clearRows(); database.studyTargetDao().clearRows(); database.studySubjectDao().clearRows(); database.studySubjectDao().clearDailyEntries()
-            database.intellectualDao().clearSkills(); database.intellectualDao().clearRoutines(); database.intellectualDao().clearDailySkillEntries(); database.intellectualDao().clearSkillTimes(); database.intellectualDao().clearSkillTimeTargets(); database.intellectualDao().clearPermanentSkillTargets(); database.intellectualDao().clearBooks()
+            database.intellectualDao().clearSkills(); database.intellectualDao().clearRoutines(); database.intellectualDao().clearDailySkillEntries(); database.intellectualDao().clearSkillTimes(); database.intellectualDao().clearSkillTimeTargets(); database.intellectualDao().clearPermanentSkillTargets(); database.intellectualDao().clearBooks(); database.intellectualDao().clearBookReadingEntries()
             database.spiritualDao().clearRows(); database.selfCareDao().clearRows()
             database.studyTimeDao().restoreRows(study); database.studyTargetDao().restoreRows(targets); database.studySubjectDao().restoreRows(subjects); database.studySubjectDao().restoreDailyEntries(dailyStudy)
-            database.intellectualDao().restoreSkills(skills); database.intellectualDao().restoreRoutines(routines); database.intellectualDao().restoreDailySkillEntries(dailySkills); database.intellectualDao().restoreSkillTimes(skillTimes); database.intellectualDao().restoreSkillTimeTargets(skillTargets); database.intellectualDao().restorePermanentSkillTargets(permanentSkillTargets); database.intellectualDao().restoreBooks(books)
+            database.intellectualDao().restoreSkills(skills); database.intellectualDao().restoreRoutines(routines); database.intellectualDao().restoreDailySkillEntries(dailySkills); database.intellectualDao().restoreSkillTimes(skillTimes); database.intellectualDao().restoreSkillTimeTargets(skillTargets); database.intellectualDao().restorePermanentSkillTargets(permanentSkillTargets); database.intellectualDao().restoreBooks(books); database.intellectualDao().restoreBookReadingEntries(bookReadingEntries)
             database.spiritualDao().restoreRows(spiritual); database.selfCareDao().restoreRows(selfCare)
         }
     }
