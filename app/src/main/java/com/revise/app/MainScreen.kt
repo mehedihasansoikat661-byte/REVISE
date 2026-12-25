@@ -58,7 +58,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         val observer = if (uid != null) object : InvalidationTracker.Observer(
             "study_time_records", "study_targets", "study_subjects", "skills",
             "skill_routines", "skill_time_records", "skill_time_targets",
-            "skill_permanent_targets", "books", "spiritual_records", "self_care_records"
+            "skill_permanent_targets", "books", "book_reading_entries", "spiritual_records", "self_care_records"
         ) {
             override fun onInvalidated(tables: Set<String>) {
                 val prefs = context.getSharedPreferences("revise_settings", 0)
