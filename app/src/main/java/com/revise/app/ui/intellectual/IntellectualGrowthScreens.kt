@@ -258,6 +258,7 @@ fun SkillDevelopmentTimeScreen(dao: IntellectualDao, onBack: () -> Unit) {
 @Composable
 fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
     val books by dao.getBooks().collectAsState(initial = emptyList())
+    val history by dao.getBookReadingEntries().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var title by remember { mutableStateOf("") }
     var author by remember { mutableStateOf("") }
@@ -265,8 +266,22 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
     var totalPages by remember { mutableStateOf("") }
     var editingBook by remember { mutableStateOf<BookEntity?>(null) }
     var pendingDeleteBookTitle by remember { mutableStateOf<String?>(null) }
+
+    var readingDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    var readingBook by remember { mutableStateOf("") }
+    var targetPages by remember { mutableStateOf("") }
+    var actualPages by remember { mutableStateOf("") }
+    var editingEntry by remember { mutableStateOf<BookReadingEntryEntity?>(null) }
+    var pendingDeleteEntry by remember { mutableStateOf<BookReadingEntryEntity?>(null) }
+    var bookMenuExpanded by remember { mutableStateOf(false) }
+    var entryError by remember { mutableStateOf("") }
+    val validDate = runCatching { LocalDate.parse(readingDate); true }.getOrDefault(false)
+    val targetValue = targetPages.toIntOrNull()
+    val actualValue = actualPages.toIntOrNull()
+    val validPages = targetValue != null && actualValue != null && targetValue >= 0 && actualValue >= 0 && (targetValue > 0 || actualValue > 0)
+
     IntellectualPage("Reading Books", onBack) {
-        Text("Track Fiction and Non-fiction reading.")
+        Text("Track Fiction and Non-fiction reading, plus daily page targets and actual reading.")
         OutlinedTextField(title, { title = it }, label = { Text("Book title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(author, { author = it }, label = { Text("Author (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -278,20 +293,76 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
         Button(onClick = {
             scope.launch {
                 val old = editingBook
-                dao.saveBook(BookEntity(
-                    title = title.trim(),
-                    author = author.trim(),
-                    category = category,
-                    currentPage = old?.currentPage ?: 0,
-                    totalPages = totalPages.toIntOrNull() ?: 0,
-                    completed = old?.completed ?: false
-                ))
+                dao.saveBook(BookEntity(title = title.trim(), author = author.trim(), category = category,
+                    currentPage = old?.currentPage ?: 0, totalPages = totalPages.toIntOrNull() ?: 0,
+                    completed = old?.completed ?: false))
                 title = ""; author = ""; totalPages = ""; editingBook = null
             }
         }, enabled = title.trim().isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
             Text(if (editingBook == null) "+ Add Book" else "Update Book")
         }
-        Spacer(Modifier.height(16.dp))
+
+        Divider(Modifier.padding(vertical = 16.dp))
+        Text("Daily Reading Record", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        OutlinedTextField(readingDate, { readingDate = it; entryError = "" }, label = { Text("Date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, isError = !validDate)
+        Box {
+            OutlinedTextField(readingBook, { readingBook = it; entryError = "" }, label = { Text("Book title") }, modifier = Modifier.fillMaxWidth(), singleLine = true, readOnly = true, trailingIcon = { TextButton(onClick = { bookMenuExpanded = true }) { Text("Select") } })
+            DropdownMenu(expanded = bookMenuExpanded, onDismissRequest = { bookMenuExpanded = false }) {
+                books.forEach { book -> DropdownMenuItem(text = { Text(book.title) }, onClick = { readingBook = book.title; bookMenuExpanded = false }) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(targetPages, { targetPages = it.filter(Char::isDigit).take(5); entryError = "" }, label = { Text("Target pages") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+            OutlinedTextField(actualPages, { actualPages = it.filter(Char::isDigit).take(5); entryError = "" }, label = { Text("Actual pages") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+        }
+        if (entryError.isNotBlank()) Text(entryError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Button(onClick = {
+            val dateOk = runCatching { LocalDate.parse(readingDate).toString() }.getOrNull()
+            val t = targetPages.toIntOrNull()
+            val a = actualPages.toIntOrNull()
+            if (dateOk == null) entryError = "Enter a valid date in YYYY-MM-DD format."
+            else if (books.none { it.title == readingBook }) entryError = "Select a book from My Books first."
+            else if (t == null || a == null || t < 0 || a < 0 || (t == 0 && a == 0)) entryError = "Enter a Target or Actual page count greater than zero."
+            else scope.launch {
+                dao.saveBookReadingEntry(BookReadingEntryEntity(dateOk, readingBook, t, a))
+                editingEntry = null
+                targetPages = ""; actualPages = ""; entryError = ""
+            }
+        }, enabled = validDate && validPages && readingBook.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text(if (editingEntry == null) "Save Daily Reading" else "Update Daily Reading")
+        }
+        Text("Saving the same book on the same date updates that record instead of creating a duplicate.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+
+        Divider(Modifier.padding(vertical = 16.dp))
+        Text("Reading History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (history.isEmpty()) Text("No daily reading records yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+        history.groupBy { it.date }.toSortedMap(compareByDescending { it }).forEach { (date, entries) ->
+            Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(date, fontWeight = FontWeight.Bold)
+                    entries.forEach { entry ->
+                        Divider(Modifier.padding(vertical = 7.dp))
+                        Text(entry.bookTitle, fontWeight = FontWeight.SemiBold)
+                        Text("Target: ${entry.targetPages} pages  •  Actual: ${entry.actualPages} pages", style = MaterialTheme.typography.bodySmall)
+                        val difference = entry.targetPages - entry.actualPages
+                        Text(if (difference > 0) "Shortfall: $difference pages" else if (difference < 0) "Target exceeded by ${-difference} pages" else "Target achieved", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Row {
+                            TextButton(onClick = {
+                                editingEntry = entry
+                                readingDate = entry.date
+                                readingBook = entry.bookTitle
+                                targetPages = entry.targetPages.toString()
+                                actualPages = entry.actualPages.toString()
+                                entryError = ""
+                            }) { Text("Edit") }
+                            TextButton(onClick = { pendingDeleteEntry = entry }) { Text("Delete") }
+                        }
+                    }
+                }
+            }
+        }
+
+        Divider(Modifier.padding(vertical = 16.dp))
         Text("My Books", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         books.forEach { book ->
             var pageText by remember(book.title, book.currentPage) { mutableStateOf(book.currentPage.toString()) }
@@ -314,11 +385,8 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
                     }
                     Row {
                         TextButton(onClick = {
-                            editingBook = book
-                            title = book.title
-                            author = book.author
-                            category = book.category
-                            totalPages = if (book.totalPages > 0) book.totalPages.toString() else ""
+                            editingBook = book; title = book.title; author = book.author
+                            category = book.category; totalPages = if (book.totalPages > 0) book.totalPages.toString() else ""
                         }) { Text("Edit book") }
                         TextButton(onClick = { pendingDeleteBookTitle = book.title }) { Text("Delete book") }
                     }
@@ -328,14 +396,15 @@ fun BookReadingScreen(dao: IntellectualDao, onBack: () -> Unit) {
         if (books.isEmpty()) Text("No books added yet.")
     }
     pendingDeleteBookTitle?.let { bookTitle ->
-        AlertDialog(
-            onDismissRequest = { pendingDeleteBookTitle = null },
-            title = { Text("Delete book?") },
-            text = { Text("This will permanently delete $bookTitle from your reading list.") },
-            confirmButton = {
-                TextButton(onClick = { scope.launch { dao.deleteBook(bookTitle) }; pendingDeleteBookTitle = null }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { pendingDeleteBookTitle = null }) { Text("Cancel") } }
-        )
+        AlertDialog(onDismissRequest = { pendingDeleteBookTitle = null }, title = { Text("Delete book?") },
+            text = { Text("This will permanently delete $bookTitle from your reading list. Its reading history will remain available.") },
+            confirmButton = { TextButton(onClick = { scope.launch { dao.deleteBook(bookTitle); pendingDeleteBookTitle = null } }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { pendingDeleteBookTitle = null }) { Text("Cancel") } })
+    }
+    pendingDeleteEntry?.let { entry ->
+        AlertDialog(onDismissRequest = { pendingDeleteEntry = null }, title = { Text("Delete reading record?") },
+            text = { Text("Delete ${entry.bookTitle}'s reading record for ${entry.date}?") },
+            confirmButton = { TextButton(onClick = { scope.launch { dao.deleteBookReadingEntry(entry.date, entry.bookTitle); pendingDeleteEntry = null } }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { pendingDeleteEntry = null }) { Text("Cancel") } })
     }
 }
