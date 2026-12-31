@@ -58,6 +58,9 @@ object BackupManager {
         val selfCare = JSONArray()
         database.selfCareDao().backupRows().forEach { selfCare.put(JSONObject().put("date",it.date).put("activity",it.activity).put("completed",it.completed)) }
         root.put("selfCareRecords", selfCare)
+        val yearlyGoals = JSONArray()
+        database.yearlyGoalDao().backupRows().forEach { yearlyGoals.put(JSONObject().put("id", it.id).put("year", it.year).put("title", it.title).put("description", it.description).put("completed", it.completed)) }
+        root.put("yearlyGoals", yearlyGoals)
         return root.toString()
     }
 
@@ -86,14 +89,15 @@ object BackupManager {
         val books = root.getJSONArray("books").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); BookEntity(o.getString("title"),o.getString("author"),o.getString("category"),o.getInt("currentPage"),o.getInt("totalPages"),o.getBoolean("completed")) } }
         val spiritual = root.getJSONArray("spiritualRecords").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SpiritualRecordEntity(o.getString("date"),o.getString("activity"),o.getBoolean("completed")) } }
         val selfCare = root.getJSONArray("selfCareRecords").let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); SelfCareRecordEntity(o.getString("date"),o.getString("activity"),o.getBoolean("completed")) } }
+        val yearlyGoals = root.optJSONArray("yearlyGoals")?.let { a -> (0 until a.length()).map { val o=a.getJSONObject(it); YearlyGoalEntity(o.getLong("id"), o.getInt("year"), o.getString("title"), o.optString("description", ""), o.getBoolean("completed")) } } ?: emptyList()
 
         database.withTransaction {
             database.studyTimeDao().clearRows(); database.studyTargetDao().clearRows(); database.studySubjectDao().clearRows(); database.studySubjectDao().clearDailyEntries()
             database.intellectualDao().clearSkills(); database.intellectualDao().clearRoutines(); database.intellectualDao().clearDailySkillEntries(); database.intellectualDao().clearSkillTimes(); database.intellectualDao().clearSkillTimeTargets(); database.intellectualDao().clearPermanentSkillTargets(); database.intellectualDao().clearBooks()
-            database.spiritualDao().clearRows(); database.selfCareDao().clearRows()
+            database.spiritualDao().clearRows(); database.selfCareDao().clearRows(); database.yearlyGoalDao().clearRows()
             database.studyTimeDao().restoreRows(study); database.studyTargetDao().restoreRows(targets); database.studySubjectDao().restoreRows(subjects); database.studySubjectDao().restoreDailyEntries(dailyStudy)
             database.intellectualDao().restoreSkills(skills); database.intellectualDao().restoreRoutines(routines); database.intellectualDao().restoreDailySkillEntries(dailySkills); database.intellectualDao().restoreSkillTimes(skillTimes); database.intellectualDao().restoreSkillTimeTargets(skillTargets); database.intellectualDao().restorePermanentSkillTargets(permanentSkillTargets); database.intellectualDao().restoreBooks(books)
-            database.spiritualDao().restoreRows(spiritual); database.selfCareDao().restoreRows(selfCare)
+            database.spiritualDao().restoreRows(spiritual); database.selfCareDao().restoreRows(selfCare); database.yearlyGoalDao().restoreRows(yearlyGoals)
         }
     }
 }
