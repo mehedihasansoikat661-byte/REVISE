@@ -27,10 +27,11 @@ import com.revise.app.data.local.entity.SelfCareRecordEntity
 import com.revise.app.data.local.entity.StudyDailyEntryEntity
 import com.revise.app.data.local.entity.SkillDailyEntryEntity
 import com.revise.app.data.local.entity.YearlyGoalEntity
+import com.revise.app.data.local.entity.BookReadingEntryEntity
 
 @Database(
-    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class, SpiritualRecordEntity::class, SelfCareRecordEntity::class, SkillTimeTargetEntity::class, SkillPermanentTargetEntity::class, StudyDailyEntryEntity::class, SkillDailyEntryEntity::class, YearlyGoalEntity::class],
-    version = 11,
+    entities = [StudyTimeEntity::class, StudyTargetEntity::class, StudySubjectEntity::class, SkillEntity::class, SkillRoutineEntity::class, SkillTimeEntity::class, BookEntity::class, SpiritualRecordEntity::class, SelfCareRecordEntity::class, SkillTimeTargetEntity::class, SkillPermanentTargetEntity::class, StudyDailyEntryEntity::class, SkillDailyEntryEntity::class, BookReadingEntryEntity::class, YearlyGoalEntity::class],
+    version = 12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -110,6 +111,12 @@ abstract class AppDatabase : RoomDatabase() {
 
         private val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("CREATE TABLE IF NOT EXISTS book_reading_entries (date TEXT NOT NULL, bookTitle TEXT NOT NULL, targetPages INTEGER NOT NULL, actualPages INTEGER NOT NULL, PRIMARY KEY(date, bookTitle))")
+            }
+        }
+
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("CREATE TABLE IF NOT EXISTS yearly_goals (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, year INTEGER NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, completed INTEGER NOT NULL)")
             }
         }
@@ -124,7 +131,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "revise_database"
                 )
-                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                     .build()
                     .also { INSTANCE = it }
             }
