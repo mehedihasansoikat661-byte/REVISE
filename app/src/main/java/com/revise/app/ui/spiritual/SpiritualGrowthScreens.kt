@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-private val prayerActivities = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+private val prayerActivities = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Surah Al-Waqi'ah After Maghrib", "Surah Al-Mulk Before Sleeping", "Daily Istighfar (1,000 Times)")
 private const val DHUHR_KEY = "Dhuhr"
 private const val QURAN_KEY = "Quran Reading / Listening"
 
@@ -55,7 +55,7 @@ private fun SpiritualTrackerScreen(
         false
     }
     val isFriday = runCatching { LocalDate.parse(date).dayOfWeek == java.time.DayOfWeek.FRIDAY }.getOrDefault(false)
-    val visibleActivities = if (title == "Five Daily Prayers Tracker" && isFriday) activities.map { if (it == DHUHR_KEY) "Dhuhr / Jumu'ah" else it } else activities
+    val visibleActivities = if (title == "Daily Prayers & Duas Tracker" && isFriday) activities.map { if (it == DHUHR_KEY) "Dhuhr / Jumu'ah" else it } else activities
     fun storageKey(activity: String): String = when (activity) {
         "Dhuhr / Jumu'ah" -> DHUHR_KEY
         "Quran Reading / Listening" -> QURAN_KEY
@@ -142,7 +142,7 @@ private fun SpiritualTrackerScreen(
 
 @Composable
 fun FiveDailyPrayersScreen(dao: SpiritualDao, onBack: () -> Unit) {
-    SpiritualTrackerScreen("Five Daily Prayers Tracker", prayerActivities, dao, onBack)
+    SpiritualTrackerScreen("Daily Prayers & Duas Tracker", prayerActivities, dao, onBack)
 }
 
 @Composable
