@@ -118,6 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
         private val MIGRATION_11_12 = object : Migration(11, 12) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("CREATE TABLE IF NOT EXISTS yearly_goals (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, year INTEGER NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, completed INTEGER NOT NULL)")
+                database.execSQL("CREATE TABLE IF NOT EXISTS book_reading_entries (date TEXT NOT NULL, bookTitle TEXT NOT NULL, targetPages INTEGER NOT NULL, actualPages INTEGER NOT NULL, PRIMARY KEY(date, bookTitle))")
             }
         }
 
