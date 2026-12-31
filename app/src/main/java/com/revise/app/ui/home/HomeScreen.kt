@@ -79,15 +79,12 @@ fun HomeScreen(
     val todayStudyTarget = studyTargets.firstOrNull { it.targetDate == today }?.let { it.hours * 60 + it.minutes } ?: 0
     val todaySkillMinutes = skillTimes.filter { it.date == today }.sumOf { it.hours * 60 + it.minutes }
     val todaySkillTarget = skillTargets.filter { it.targetDate == today }.sumOf { it.hours * 60 + it.minutes }
-    val spiritualCompleted = spiritualRecords.count { it.date == today && it.completed }.coerceAtMost(8)
+    // Today's Activity Summary counts only the 11 Spiritual and 6 Self-Care checklist activities.
+    // Study and Skill time tracking remain in their own growth progress sections.
+    val spiritualCompleted = spiritualRecords.count { it.date == today && it.completed }.coerceAtMost(11)
     val selfCareCompleted = selfCareRecords.count { it.date == today && it.completed }.coerceAtMost(6)
-    val todaySkillTargets = skillTargets.filter { it.targetDate == today }
-    val skillCompleted = todaySkillTargets.count { target ->
-        skillTimes.any { it.date == today && it.skill == target.skill && (it.hours > 0 || it.minutes > 0) }
-    }
-    val studyCompleted = if (todayStudyMinutes > 0) 1 else 0
-    val completedToday = spiritualCompleted + selfCareCompleted + skillCompleted + studyCompleted
-    val totalToday = 15 + todaySkillTargets.size
+    val completedToday = spiritualCompleted + selfCareCompleted
+    val totalToday = 17
     val remainingToday = (totalToday - completedToday).coerceAtLeast(0)
 
     val personalProgress = when {
