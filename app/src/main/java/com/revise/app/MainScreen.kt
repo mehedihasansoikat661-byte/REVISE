@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.revise.app.data.local.database.AppDatabase
 import com.revise.app.data.remote.CloudSyncManager
 import com.revise.app.ui.personal.StudyRoutineScreen
+import com.revise.app.ui.personal.YearlyGoalsScreen
 import com.revise.app.ui.home.HomeScreen
 import com.revise.app.ui.personal.StudyTimeTargetScreen
 import com.revise.app.ui.personal.StudyTimeTrackingScreen
@@ -47,6 +48,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     val intellectualDao = database.intellectualDao()
     val spiritualDao = database.spiritualDao()
     val selfCareDao = database.selfCareDao()
+    val yearlyGoalDao = database.yearlyGoalDao()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showProfileScreen by remember { mutableStateOf(false) }
@@ -58,7 +60,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         val observer = if (uid != null) object : InvalidationTracker.Observer(
             "study_time_records", "study_targets", "study_subjects", "skills",
             "skill_routines", "skill_time_records", "skill_time_targets",
-            "skill_permanent_targets", "books", "spiritual_records", "self_care_records"
+            "skill_permanent_targets", "books", "spiritual_records", "self_care_records", "yearly_goals"
         ) {
             override fun onInvalidated(tables: Set<String>) {
                 val prefs = context.getSharedPreferences("revise_settings", 0)
@@ -98,6 +100,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     var showStudyTimeTracking by remember { mutableStateOf(false) }
     var showStudyTimeTarget by remember { mutableStateOf(false) }
     var showStudyRoutine by remember { mutableStateOf(false) }
+    var showYearlyGoals by remember { mutableStateOf(false) }
     var selectedIntellectualFeature by remember { mutableStateOf<String?>(null) }
     var showSkillTimeTarget by remember { mutableStateOf(false) }
     var selectedSpiritualFeature by remember { mutableStateOf<String?>(null) }
@@ -122,6 +125,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                             showStudyTimeTracking = false
                             showStudyTimeTarget = false
                             showStudyRoutine = false
+                            showYearlyGoals = false
                             showSkillTimeTarget = false
                             selectedIntellectualFeature = null
                             selectedSpiritualFeature = null
@@ -145,6 +149,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
             when {
                 showProfileScreen -> ProfileScreen(onBack = { showProfileScreen = false })
                 selectedTab == 0 && showSelfCare -> SelfCareScreen(selfCareDao) { showSelfCare = false }
+                selectedTab == 0 && showYearlyGoals -> YearlyGoalsScreen(yearlyGoalDao) { showYearlyGoals = false }
 
                 selectedTab == 0 && selectedSpiritualFeature != null -> {
                     when (selectedSpiritualFeature) {
@@ -195,6 +200,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         onStudyTimeClick = { showStudyTimeTracking = true },
                         onStudyTargetClick = { showStudyTimeTarget = true },
                         onStudyRoutineClick = { showStudyRoutine = true },
+                        onYearlyGoalsClick = { showYearlyGoals = true },
                         onIntellectualFeatureClick = { selectedIntellectualFeature = it },
                         onSpiritualFeatureClick = { selectedSpiritualFeature = it },
                         onSelfCareClick = { showSelfCare = true }
@@ -243,6 +249,7 @@ private fun GrowthSectionScreen(
     onStudyTimeClick: () -> Unit,
     onStudyTargetClick: () -> Unit,
     onStudyRoutineClick: () -> Unit,
+    onYearlyGoalsClick: () -> Unit,
     onIntellectualFeatureClick: (String) -> Unit,
     onSpiritualFeatureClick: (String) -> Unit,
     onSelfCareClick: () -> Unit
@@ -251,7 +258,8 @@ private fun GrowthSectionScreen(
         "Personal Growth" -> listOf(
             "Study Routine",
             "Study Time Target",
-            "Study Time Tracking"
+            "Study Time Tracking",
+            "Yearly Goals"
         )
         "Intellectual Growth" -> listOf(
             "Add a Skill",
@@ -303,6 +311,7 @@ private fun GrowthSectionScreen(
                             "Study Time Tracking" -> onStudyTimeClick()
                             "Study Time Target" -> onStudyTargetClick()
                             "Study Routine" -> onStudyRoutineClick()
+                            "Yearly Goals" -> onYearlyGoalsClick()
                             "Add a Skill", "Skill Development Time", "Skill Time Tracker", "Reading Books" -> onIntellectualFeatureClick(activity)
                             "Five Daily Prayers Tracker", "Tahajjud Tracker", "Quran Reading & Listening", "Hadith Reading" -> onSpiritualFeatureClick(activity)
                             "Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control" -> onSelfCareClick()
