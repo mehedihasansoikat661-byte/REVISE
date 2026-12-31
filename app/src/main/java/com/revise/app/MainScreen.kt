@@ -153,7 +153,7 @@ fun MainScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
 
                 selectedTab == 0 && selectedSpiritualFeature != null -> {
                     when (selectedSpiritualFeature) {
-                        "Five Daily Prayers Tracker" -> FiveDailyPrayersScreen(spiritualDao) { selectedSpiritualFeature = null }
+                        "Daily Prayers & Duas Tracker" -> FiveDailyPrayersScreen(spiritualDao) { selectedSpiritualFeature = null }
                         "Tahajjud Tracker" -> TahajjudTrackerScreen(spiritualDao) { selectedSpiritualFeature = null }
                         "Quran Reading & Listening" -> QuranReadingListeningScreen(spiritualDao) { selectedSpiritualFeature = null }
                         "Hadith Reading" -> HadithReadingScreen(spiritualDao) { selectedSpiritualFeature = null }
@@ -268,7 +268,7 @@ private fun GrowthSectionScreen(
             "Reading Books"
         )
         "Spiritual Growth" -> listOf(
-            "Five Daily Prayers Tracker",
+            "Daily Prayers & Duas Tracker",
             "Tahajjud Tracker",
             "Quran Reading & Listening",
             "Hadith Reading"
@@ -313,7 +313,7 @@ private fun GrowthSectionScreen(
                             "Study Routine" -> onStudyRoutineClick()
                             "Yearly Goals" -> onYearlyGoalsClick()
                             "Add a Skill", "Skill Development Time", "Skill Time Tracker", "Reading Books" -> onIntellectualFeatureClick(activity)
-                            "Five Daily Prayers Tracker", "Tahajjud Tracker", "Quran Reading & Listening", "Hadith Reading" -> onSpiritualFeatureClick(activity)
+                            "Daily Prayers & Duas Tracker", "Tahajjud Tracker", "Quran Reading & Listening", "Hadith Reading" -> onSpiritualFeatureClick(activity)
                             "Sleep", "Water Intake", "Brush Teeth", "Body & Hair Wash", "Freehand Exercise", "Self-Control" -> onSelfCareClick()
                         }
                     },
